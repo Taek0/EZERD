@@ -177,6 +177,7 @@ export function useNativePanelDerived({
     selectedTableRelations,
     selectedRelation,
     selectedRows,
+    tablesById: indexes.tables,
     tableName,
     columnName,
     navigatorColumns,

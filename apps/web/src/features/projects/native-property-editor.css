@@ -23,3 +23,74 @@
 .native-primary-key-label .ui-checkbox-root {
   flex: 0 0 auto;
 }
+
+.native-inspector-columns > .panel-section-body > .panel-list > .panel-row .panel-row-text {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.native-inspector-columns .panel-row-text > .panel-row-title {
+  flex: 1;
+  font-weight: 600;
+}
+.native-inspector-columns .panel-row-text > small {
+  max-width: 45%;
+  font-family: var(--font-mono);
+}
+.native-editor-inspector .native-inspector-columns .panel-row .panel-row-main {
+  min-height: 34px;
+  padding: 4px 7px;
+  background: transparent;
+  box-shadow: none;
+  border-color: transparent;
+}
+.native-editor-inspector .native-inspector-columns .panel-row .panel-row-main:hover {
+  background: #edf2fa;
+}
+.native-editor-inspector .native-inspector-columns .panel-row.is-active .panel-row-main {
+  background: var(--ui-brand-50);
+  color: var(--ui-brand-700);
+  border-color: var(--ui-brand-200);
+}
+.native-editor-inspector
+  .native-inspector-columns
+  .native-property-editor
+  textarea.table-description-input {
+  min-height: 42px;
+}
+.native-column-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 14px;
+  margin: 0;
+  font-size: 12px;
+}
+.native-inspector-columns .native-primary-key-control .field-help {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.native-column-summary dt {
+  color: var(--muted);
+}
+.native-column-summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.native-column-defaults {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 108px), 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.native-column-defaults .ui-select-value {
+  min-width: 0;
+  width: 100%;
+}
+.native-column-defaults .ui-select-value [data-text] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

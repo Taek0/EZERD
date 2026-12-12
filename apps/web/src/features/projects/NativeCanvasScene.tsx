@@ -328,7 +328,11 @@ export const NativeCanvasScene = memo(function NativeCanvasScene({
               }
               if (event.key === 'F2' && table && onEdit) {
                 event.preventDefault();
-                onEdit({ tableId: table.id, mode, field: 'name' });
+                const titleCell = event.currentTarget.querySelector<HTMLElement>(
+                  '.native-table-header [data-inline-cell]',
+                );
+                if (titleCell) titleCell.focus({ preventScroll: true });
+                else onEdit({ tableId: table.id, mode, field: 'name' });
               }
               if (event.key === 'Enter') {
                 event.preventDefault();

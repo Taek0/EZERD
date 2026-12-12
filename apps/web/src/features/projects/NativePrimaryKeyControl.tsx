@@ -9,8 +9,8 @@ import { nativeEditorConditionText } from './native-editor-diagnostic.js';
 import type { NativeEditorContext } from './native-editor-form.js';
 registerTranslations({
   '기본 키(PK)': 'Primary key (PK)',
-  '이 PK를 참조하는 FK가 있습니다. 관계의 참조 키를 먼저 변경하세요.':
-    'This primary key is referenced by a foreign key. Change the referenced key first.',
+  '현재 기본 키를 참조하는 외래 키가 있어 구성을 변경할 수 없습니다.':
+    'A foreign key references the current primary key, so its columns cannot be changed.',
   '자동 증가 컬럼을 지원하는 키가 필요합니다. 다른 키를 먼저 준비하세요.':
     'The auto-increment column needs a supporting key. Prepare another key first.',
   'WITHOUT ROWID 테이블은 기본 키를 유지해야 합니다.':
@@ -46,7 +46,7 @@ export function NativePrimaryKeyControl({
   );
   const reason =
     preview.code === 'foreign-key.target-key-required'
-      ? t('이 PK를 참조하는 FK가 있습니다. 관계의 참조 키를 먼저 변경하세요.')
+      ? t('현재 기본 키를 참조하는 외래 키가 있어 구성을 변경할 수 없습니다.')
       : preview.code === 'deletion.generation-key-required'
         ? t('자동 증가 컬럼을 지원하는 키가 필요합니다. 다른 키를 먼저 준비하세요.')
         : preview.code === 'deletion.primary-key-required'

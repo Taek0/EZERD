@@ -38,7 +38,8 @@ import type { ProjectEntry } from './project-entry.js';
 import type { Thread, NativeSyncOperationResult, NativeEditorCommand } from '@ezerd/contracts';
 import {
   getDatabaseProfile,
-  nativeColumnTypeDisplay,
+  nativeDefaultDisplay,
+  nativeGenerationDisplay,
   moveNativeTableDomain,
   planNativeDeletion,
 } from '@ezerd/model';
@@ -111,6 +112,8 @@ registerTranslations({
   '탐색 패널 열기': 'Show explorer',
   '컬럼 접기': 'Collapse columns',
   '컬럼 펼치기': 'Expand columns',
+  '{name} 테이블로 이동': 'Go to table {name}',
+  'NULL 허용': 'Allow NULL',
   '테이블·컬럼·관계 검색': 'Search tables, columns and relations',
   '도메인·테이블·컬럼·관계 검색': 'Search domains, tables, columns and relations',
   '전체에서 찾기': 'Search all domains',
@@ -1101,7 +1104,34 @@ export function NativeProjectView({
       }
     }
   }
-  const visible = (scope: string) => scope === 'both' || scope === mode;
+  const tablePanel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const panel = tablePanel.current;
+    if (!panel || !inspectorOpen || !editingColumn) return;
+    const detail = panel.ownerDocument.getElementById('native-column-' + editingColumn);
+    const row = detail?.previousElementSibling;
+    if (!detail || !row || !panel.contains(detail)) return;
+    const section = row.closest('details');
+    if (section) section.open = true;
+    // Wait for the old row to collapse before measuring. Never steal focus from a canvas input.
+    let active = true;
+    const reveal = () => {
+      if (!active || !row.isConnected) return;
+      const viewport = panel.getBoundingClientRect(),
+        anchor = row.getBoundingClientRect();
+      if (anchor.top < viewport.top || detail.getBoundingClientRect().bottom > viewport.bottom)
+        panel.scrollTop += anchor.top - viewport.top - 8;
+    };
+    const animations = Array.from(
+      row.parentElement?.querySelectorAll('.panel-list-detail') ?? [],
+    ).flatMap((item) => item.getAnimations?.() ?? []);
+    if (animations.length)
+      void Promise.allSettled(animations.map((item) => item.finished)).then(reveal);
+    else reveal();
+    return () => {
+      active = false;
+    };
+  }, [editingColumn, selected, inspectorOpen]);
   const {
     outline,
     selectedTable,
@@ -1110,6 +1140,7 @@ export function NativeProjectView({
     selectedTableRelations,
     selectedRelation,
     selectedRows,
+    tablesById,
     tableName,
     columnName,
     navigatorColumns,
@@ -2191,6 +2222,7 @@ export function NativeProjectView({
                   <div className="native-project-content" aria-label={t('설계 조회')}>
                     <section
                       className="native-table-detail native-inspector-panel"
+                      ref={tablePanel}
                       role="tabpanel"
                       id={`${snapshot.project.id}-properties`}
                       aria-label={t('속성')}
@@ -2381,152 +2413,172 @@ export function NativeProjectView({
                           </PanelSection>
                           <PanelSection
                             title={t('컬럼')}
-                            count={
-                              (doc.columns ?? []).filter(
-                                (column) =>
-                                  column.tableId === selectedTable.id && visible(column.scope),
-                              ).length
-                            }
+                            className="native-inspector-columns"
+                            count={selectedRows.length}
                             defaultOpen
                           >
                             <PanelList empty={t('컬럼이 없습니다.')}>
-                              {(doc.columns ?? [])
-                                .filter(
-                                  (column) =>
-                                    column.tableId === selectedTable.id && visible(column.scope),
-                                )
-                                .map((column, index) => (
-                                  <Fragment key={column.id}>
-                                    <PanelRow
-                                      className={
-                                        columnDrop === column.id
-                                          ? 'table-column-drop'
-                                          : columnDrag === column.id
-                                            ? 'table-column-dragging'
-                                            : ''
-                                      }
-                                      drag={{
-                                        draggable: editable && !editorBusy,
-                                        onDragStart: (event) => {
-                                          draggingColumn.current = column.id;
-                                          setColumnDrag(column.id);
-                                          event.dataTransfer.effectAllowed = 'move';
-                                          event.dataTransfer.setData('text/plain', column.id);
-                                        },
-                                        onDragOver: (event) => {
-                                          if (editable && !editorBusy && draggingColumn.current) {
-                                            event.preventDefault();
-                                            event.dataTransfer.dropEffect = 'move';
-                                            setColumnDrop(column.id);
-                                          }
-                                        },
-                                        onDrop: (event) => {
+                              {selectedRows.map(({ column, type, keys }) => (
+                                <Fragment key={column.id}>
+                                  <PanelRow
+                                    className={
+                                      columnDrop === column.id
+                                        ? 'table-column-drop'
+                                        : columnDrag === column.id
+                                          ? 'table-column-dragging'
+                                          : ''
+                                    }
+                                    drag={{
+                                      draggable: editable && !editorBusy,
+                                      onDragStart: (event) => {
+                                        draggingColumn.current = column.id;
+                                        setColumnDrag(column.id);
+                                        event.dataTransfer.effectAllowed = 'move';
+                                        event.dataTransfer.setData('text/plain', column.id);
+                                      },
+                                      onDragOver: (event) => {
+                                        if (editable && !editorBusy && draggingColumn.current) {
                                           event.preventDefault();
-                                          if (draggingColumn.current)
-                                            reorderColumns(draggingColumn.current, column.id);
-                                          draggingColumn.current = null;
-                                          setColumnDrag(null);
-                                          setColumnDrop(null);
-                                        },
-                                        onDragEnd: () => {
-                                          draggingColumn.current = null;
-                                          setColumnDrag(null);
-                                          setColumnDrop(null);
-                                        },
-                                        onDragLeave: () => setColumnDrop(null),
-                                      }}
-                                      action={
-                                        <button
-                                          type="button"
-                                          className="column-drag-handle"
-                                          aria-label={t('컬럼 순서 변경')}
-                                          title={t('드래그하거나 위/아래 방향키로 순서 변경')}
-                                          disabled={!editable || editorBusy}
-                                          onKeyDown={(event) => {
-                                            const step =
-                                              event.key === 'ArrowUp'
-                                                ? -1
-                                                : event.key === 'ArrowDown'
-                                                  ? 1
-                                                  : 0;
-                                            if (!step) return;
-                                            event.preventDefault();
-                                            const peers = (doc.columns ?? []).filter(
-                                              (item) => item.tableId === selectedTable.id,
-                                            );
-                                            const target =
-                                              peers[
-                                                peers.findIndex((item) => item.id === column.id) +
-                                                  step
-                                              ];
-                                            if (target) reorderColumns(column.id, target.id);
-                                          }}
-                                        >
-                                          ⠿
-                                        </button>
-                                      }
-                                      title={`${index + 1}. ${columnName(column.id)}`}
-                                      meta={
-                                        mode === 'physical'
-                                          ? nativeColumnTypeDisplay(column.physical.type, doc.enums)
-                                          : column.logical.semanticType
-                                      }
-                                      badge={
-                                        selectedRows.find((row) => row.column.id === column.id)
-                                          ?.keys || undefined
-                                      }
-                                      active={editingColumn === column.id}
-                                      expanded={editingColumn === column.id}
-                                      controls={`native-column-${column.id}`}
-                                      onSelect={() => {
-                                        leaveRecoveredSelection();
-                                        setEditingColumn(
-                                          editingColumn === column.id ? null : column.id,
-                                        );
-                                      }}
-                                    />
-                                    <PanelListDetail
-                                      open={editingColumn === column.id}
-                                      id={`native-column-${column.id}`}
-                                    >
-                                      {editable ? (
-                                        <>
-                                          <NativePropertyEditor
-                                            key={`${column.id}:${recoveryEpoch}`}
-                                            table={selectedTable}
-                                            column={column}
-                                            mode={mode}
-                                            userId={userId!}
-                                            snapshot={snapshot}
-                                            busy={editorBusy}
-                                            onSave={save}
-                                          />
-                                          <div className="actions native-column-actions">
-                                            <Button
-                                              variant="danger"
-                                              disabled={editorBusy}
-                                              onClick={() =>
-                                                requestStructure(
-                                                  'delete',
-                                                  JSON.stringify(['columns', column.id]),
-                                                  selectedTable.id,
-                                                )
-                                              }
-                                            >
-                                              {t('컬럼 삭제')}
-                                            </Button>
-                                          </div>
-                                        </>
-                                      ) : (
-                                        <p>
-                                          {column.physical.comment ||
-                                            (logicalEnabled && column.logical.definition) ||
-                                            '—'}
-                                        </p>
-                                      )}
-                                    </PanelListDetail>
-                                  </Fragment>
-                                ))}
+                                          event.dataTransfer.dropEffect = 'move';
+                                          setColumnDrop(column.id);
+                                        }
+                                      },
+                                      onDrop: (event) => {
+                                        event.preventDefault();
+                                        if (draggingColumn.current)
+                                          reorderColumns(draggingColumn.current, column.id);
+                                        draggingColumn.current = null;
+                                        setColumnDrag(null);
+                                        setColumnDrop(null);
+                                      },
+                                      onDragEnd: () => {
+                                        draggingColumn.current = null;
+                                        setColumnDrag(null);
+                                        setColumnDrop(null);
+                                      },
+                                      onDragLeave: () => setColumnDrop(null),
+                                    }}
+                                    action={
+                                      <button
+                                        type="button"
+                                        className="column-drag-handle"
+                                        aria-label={t('컬럼 순서 변경')}
+                                        title={t('드래그하거나 위/아래 방향키로 순서 변경')}
+                                        disabled={!editable || editorBusy}
+                                        onKeyDown={(event) => {
+                                          const step =
+                                            event.key === 'ArrowUp'
+                                              ? -1
+                                              : event.key === 'ArrowDown'
+                                                ? 1
+                                                : 0;
+                                          if (!step) return;
+                                          event.preventDefault();
+                                          const peers = (doc.columns ?? []).filter(
+                                            (item) => item.tableId === selectedTable.id,
+                                          );
+                                          const target =
+                                            peers[
+                                              peers.findIndex((item) => item.id === column.id) +
+                                                step
+                                            ];
+                                          if (target) reorderColumns(column.id, target.id);
+                                        }}
+                                      >
+                                        ⠿
+                                      </button>
+                                    }
+                                    title={
+                                      <span title={columnName(column.id)}>
+                                        {columnName(column.id)}
+                                      </span>
+                                    }
+                                    meta={<span title={type}>{type || '—'}</span>}
+                                    badge={keys || undefined}
+                                    active={editingColumn === column.id}
+                                    expanded={editingColumn === column.id}
+                                    controls={`native-column-${column.id}`}
+                                    onSelect={() => {
+                                      leaveRecoveredSelection();
+                                      setEditingColumn(
+                                        editingColumn === column.id ? null : column.id,
+                                      );
+                                    }}
+                                  />
+                                  <PanelListDetail
+                                    open={editingColumn === column.id}
+                                    id={`native-column-${column.id}`}
+                                  >
+                                    {editable ? (
+                                      <>
+                                        <NativePropertyEditor
+                                          key={`${column.id}:${recoveryEpoch}`}
+                                          table={selectedTable}
+                                          column={column}
+                                          mode={mode}
+                                          userId={userId!}
+                                          snapshot={snapshot}
+                                          busy={editorBusy}
+                                          onSave={save}
+                                        />
+                                        <div className="actions native-column-actions">
+                                          <Button
+                                            variant="danger"
+                                            disabled={editorBusy}
+                                            onClick={() =>
+                                              requestStructure(
+                                                'delete',
+                                                JSON.stringify(['columns', column.id]),
+                                                selectedTable.id,
+                                              )
+                                            }
+                                          >
+                                            {t('컬럼 삭제')}
+                                          </Button>
+                                        </div>
+                                      </>
+                                    ) : (
+                                      <dl className="native-column-summary">
+                                        {mode === 'physical' ? (
+                                          <>
+                                            <dt>NULL</dt>
+                                            <dd>
+                                              {column.physical.nullable
+                                                ? t('NULL 허용')
+                                                : 'NOT NULL'}
+                                            </dd>
+                                            <dt>{t('기본값')}</dt>
+                                            <dd>
+                                              {nativeDefaultDisplay(
+                                                column.physical.defaultValue,
+                                                doc,
+                                              ) || '—'}
+                                            </dd>
+                                            <dt>{t('생성')}</dt>
+                                            <dd>
+                                              {nativeGenerationDisplay(
+                                                column.physical.generation,
+                                                doc,
+                                              ) || '—'}
+                                            </dd>
+                                          </>
+                                        ) : (
+                                          <>
+                                            <dt>{t('필수')}</dt>
+                                            <dd>{column.logical.required ? '✓' : '—'}</dd>
+                                          </>
+                                        )}
+                                        <dt>{t('설명')}</dt>
+                                        <dd>
+                                          {(mode === 'physical'
+                                            ? column.physical.comment
+                                            : column.logical.definition) || '—'}
+                                        </dd>
+                                      </dl>
+                                    )}
+                                  </PanelListDetail>
+                                </Fragment>
+                              ))}
                             </PanelList>
                             {editable && (
                               <Button
@@ -2622,52 +2674,81 @@ export function NativeProjectView({
                             count={selectedTableRelations.length}
                           >
                             <PanelList empty={t('표시할 관계가 없습니다.')}>
-                              {selectedTableRelations.map((relation) => (
-                                <Fragment key={relation.id}>
-                                  <PanelRow
-                                    title={`${tableName(relation.targetTableId)} (PK) → ${tableName(relation.sourceTableId)} (FK)`}
-                                    meta={
-                                      logicalEnabled
-                                        ? `${relation.logical.name}${relation.physical ? ` · ${relation.physical.name}` : ''}`
-                                        : (relation.physical?.name ?? '')
-                                    }
-                                    badge={relation.physical ? 'FK' : undefined}
-                                    active={editingConstraint === relation.id}
-                                    expanded={editingConstraint === relation.id}
-                                    controls={`native-related-${relation.id}`}
-                                    onSelect={() =>
-                                      setEditingConstraint(
-                                        editingConstraint === relation.id ? null : relation.id,
-                                      )
-                                    }
-                                  />
-                                  <PanelListDetail
-                                    id={`native-related-${relation.id}`}
-                                    open={editingConstraint === relation.id}
-                                  >
-                                    <NativeTableRelationInspector
-                                      document={doc}
-                                      relation={relation}
-                                      {...(editable
-                                        ? {
-                                            context: {
-                                              userId: userId!,
-                                              snapshot,
-                                              busy: editorBusy,
-                                              onSave: save,
-                                            },
-                                            onDelete: () =>
-                                              requestStructure(
-                                                'delete',
-                                                JSON.stringify(['tableRelations', relation.id]),
-                                                selectedTable.id,
-                                              ),
-                                          }
-                                        : {})}
+                              {selectedTableRelations.map((relation) => {
+                                const source = relation.sourceTableId === selectedTable.id;
+                                const otherId = source
+                                  ? relation.targetTableId
+                                  : relation.sourceTableId;
+                                const otherColumn = source
+                                  ? relation.physical?.targetColumnIds[0]
+                                  : relation.physical?.sourceColumnIds[0];
+                                const jumpLabel = t('{name} 테이블로 이동', {
+                                  name: tableName(otherId),
+                                });
+                                const otherScope = tablesById.get(otherId)?.scope;
+                                return (
+                                  <Fragment key={relation.id}>
+                                    <PanelRow
+                                      title={`${tableName(relation.targetTableId)} (PK) → ${tableName(relation.sourceTableId)} (FK)`}
+                                      meta={
+                                        logicalEnabled
+                                          ? `${relation.logical.name}${relation.physical ? ` · ${relation.physical.name}` : ''}`
+                                          : (relation.physical?.name ?? '')
+                                      }
+                                      badge={relation.physical ? 'FK' : undefined}
+                                      active={editingConstraint === relation.id}
+                                      expanded={editingConstraint === relation.id}
+                                      controls={`native-related-${relation.id}`}
+                                      action={
+                                        otherId !== selectedTable.id &&
+                                        (otherScope === 'both' || otherScope === mode) ? (
+                                          <IconButton
+                                            variant="ghost"
+                                            aria-label={jumpLabel}
+                                            tooltip={jumpLabel}
+                                            disabled={relationArranging}
+                                            onClick={() =>
+                                              selectFromNavigator(otherId, otherColumn)
+                                            }
+                                          >
+                                            ↗
+                                          </IconButton>
+                                        ) : undefined
+                                      }
+                                      onSelect={() =>
+                                        setEditingConstraint(
+                                          editingConstraint === relation.id ? null : relation.id,
+                                        )
+                                      }
                                     />
-                                  </PanelListDetail>
-                                </Fragment>
-                              ))}
+                                    <PanelListDetail
+                                      id={`native-related-${relation.id}`}
+                                      open={editingConstraint === relation.id}
+                                    >
+                                      <NativeTableRelationInspector
+                                        document={doc}
+                                        relation={relation}
+                                        {...(editable
+                                          ? {
+                                              context: {
+                                                userId: userId!,
+                                                snapshot,
+                                                busy: editorBusy,
+                                                onSave: save,
+                                              },
+                                              onDelete: () =>
+                                                requestStructure(
+                                                  'delete',
+                                                  JSON.stringify(['tableRelations', relation.id]),
+                                                  selectedTable.id,
+                                                ),
+                                            }
+                                          : {})}
+                                      />
+                                    </PanelListDetail>
+                                  </Fragment>
+                                );
+                              })}
                             </PanelList>
                             {editable && (
                               <Button

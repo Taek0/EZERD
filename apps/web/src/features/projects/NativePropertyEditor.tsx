@@ -480,15 +480,19 @@ export function NativePropertyEditor({
           )}
         </fieldset>
       </div>
-      {snapshot.native.status === 'available' && (!column || mode === 'logical') && (
+      {snapshot.native.status === 'available' && column && mode === 'logical' && (
+        <NativeFormatEditor
+          key={`format:${userId}:${snapshot.project.id}:${kind}:${original.id}:${snapshot.project.databaseRevision}`}
+          context={{ userId, snapshot, busy, onSave }}
+          document={snapshot.native.document}
+          table={table}
+          mode={mode}
+          column={column}
+        />
+      )}
+      {snapshot.native.status === 'available' && !column && (
         <PanelSection
-          title={t(
-            mode === 'logical'
-              ? '논리 속성 · 추가 속성'
-              : column
-                ? '타입 · NULL · 기본값'
-                : 'DB 옵션 · 표시',
-          )}
+          title={t(mode === 'logical' ? '논리 속성 · 추가 속성' : 'DB 옵션 · 표시')}
           defaultOpen={false}
         >
           <NativeFormatEditor
@@ -497,7 +501,6 @@ export function NativePropertyEditor({
             document={snapshot.native.document}
             table={table}
             {...(mode ? { mode } : {})}
-            {...(column ? { column } : {})}
           />
         </PanelSection>
       )}

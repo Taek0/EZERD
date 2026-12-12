@@ -68,7 +68,9 @@ import {
 } from './native-editor-option-policy.js';
 
 registerTranslations({
-  'NULL · 기본값 · 배열 차원': 'Nullability, default and array dimensions',
+  '생성 규칙 · DB 옵션': 'Generation and database options',
+  '배열 · 생성 규칙 · DB 옵션': 'Arrays, generation and database options',
+  'NULL 허용': 'Allow NULL',
   '형식·DB 옵션 편집': 'Edit type and database options',
   '현재 값': 'Current values',
   엔진: 'Engine',
@@ -958,19 +960,23 @@ export function NativeFormatEditor({
               </p>
             )}
             {afterType}
+            <div className="native-column-defaults">
+              {field('nullable', 'NULL', false, [
+                { value: 'false', label: 'NOT NULL' },
+                { value: 'true', label: t('NULL 허용') },
+              ])}
+              {document.database.kind !== 'generic' &&
+                field('defaultChoice', '기본값', typeChanged, defaults)}
+            </div>
             {document.database.kind === 'generic' ? (
-              <>
-                {field('nullable', 'NULL', false, bool)}
-                {metadata}
-              </>
+              metadata
             ) : (
-              <PanelSection title={t('NULL · 기본값 · 배열 차원')} defaultOpen={false}>
-                <p>
-                  {nativeDefaultDisplay(column.physical.defaultValue, document)} ·{' '}
-                  {nativeGenerationDisplay(column.physical.generation, document)}
-                </p>
-                {field('nullable', 'NULL', false, bool)}
-                {field('defaultChoice', '기본값', typeChanged, defaults)}
+              <>
+                {originalDefault.kind !== 'none' && (
+                  <p className="field-help">
+                    {t('기본값')} · {nativeDefaultDisplay(originalDefault, document)}
+                  </p>
+                )}
                 {currentDefaultDecision.category === 'environment' && (
                   <p role="status">
                     {t('환경 확인 후 기본값을 제거하거나 검증된 값으로 복구하세요.')}
@@ -1021,126 +1027,141 @@ export function NativeFormatEditor({
                     )}
                   </>
                 )}
-                {(document.database.kind === 'postgresql' || values.array) && (
-                  <>
-                    {field('array', '배열 차원', !arrayPolicy.usable)}
-                    <p>
-                      {t('배열 차원은 1부터 6까지 입력하세요. 배열을 제거하려면 비워 두세요.')}
-                      {arrayPolicy.code ? condition(arrayPolicy.code) : ''}
-                    </p>
-                  </>
-                )}
-                {field('generationChoice', '생성', typeChanged, generationChoices)}
-                {values.generationChoice === 'identity' && (
-                  <>
-                    {field(
-                      'identityMode',
-                      'Identity',
-                      typeChanged,
-                      ['always', 'byDefault'].map((value) => ({ value, label: value })),
-                    )}
-                    {nativeIdentityFields.map((name) => (
-                      <div key={name}>
-                        {field(
-                          `identity:${name}`,
-                          name === 'cache'
-                            ? 'Identity cache (1…2147483647)'
-                            : `Identity ${name}${name === 'cycle' ? '' : ' (integer token ≤100)'}`,
-                          typeChanged,
-                          name === 'cycle' ? [{ value: '', label: '—' }, ...bool] : undefined,
-                        )}
-                      </div>
-                    ))}
-                  </>
-                )}
-                {values.generationChoice?.startsWith('computed:') && (
-                  <>
-                    {field(
-                      'generationExpressionMode',
-                      '생성 식 변경',
-                      typeChanged ||
-                        blocked(
-                          values.generationChoice === 'computed:stored'
-                            ? 'generatedStored'
-                            : 'generatedVirtual',
-                        ),
-                      [
-                        { value: 'preserve', label: t('현재 값') },
-                        { value: 'compare', label: t('수정') },
-                      ],
-                    )}
-                    {values.generationExpressionMode !== 'preserve' && (
-                      <NativeExpressionFields
-                        values={values}
-                        change={change}
-                        columns={(document.columns ?? []).filter(
-                          (item) => item.tableId === table.id && item.id !== column.id,
-                        )}
-                        disabled={
-                          typeChanged ||
+                <PanelSection
+                  title={t(
+                    document.database.kind === 'postgresql' || values.array
+                      ? '배열 · 생성 규칙 · DB 옵션'
+                      : '생성 규칙 · DB 옵션',
+                  )}
+                  defaultOpen={false}
+                >
+                  {column.physical.generation.kind !== 'none' && (
+                    <p>{nativeGenerationDisplay(column.physical.generation, document)}</p>
+                  )}
+                  {(document.database.kind === 'postgresql' || values.array) && (
+                    <>
+                      {field('array', '배열 차원', !arrayPolicy.usable)}
+                      <p>
+                        {t('배열 차원은 1부터 6까지 입력하세요. 배열을 제거하려면 비워 두세요.')}
+                        {arrayPolicy.code ? condition(arrayPolicy.code) : ''}
+                      </p>
+                    </>
+                  )}
+                  {field('generationChoice', '생성', typeChanged, generationChoices)}
+                  {values.generationChoice === 'identity' && (
+                    <>
+                      {field(
+                        'identityMode',
+                        'Identity',
+                        typeChanged,
+                        ['always', 'byDefault'].map((value) => ({ value, label: value })),
+                      )}
+                      {nativeIdentityFields.map((name) => (
+                        <div key={name}>
+                          {field(
+                            `identity:${name}`,
+                            name === 'cache'
+                              ? 'Identity cache (1…2147483647)'
+                              : `Identity ${name}${name === 'cycle' ? '' : ' (integer token ≤100)'}`,
+                            typeChanged,
+                            name === 'cycle' ? [{ value: '', label: '—' }, ...bool] : undefined,
+                          )}
+                        </div>
+                      ))}
+                    </>
+                  )}
+                  {values.generationChoice?.startsWith('computed:') && (
+                    <>
+                      {field(
+                        'generationExpressionMode',
+                        '생성 식 변경',
+                        typeChanged ||
                           blocked(
                             values.generationChoice === 'computed:stored'
                               ? 'generatedStored'
                               : 'generatedVirtual',
-                          )
-                        }
-                      />
-                    )}
-                  </>
-                )}
-                {typeChanged &&
-                  field(
-                    'confirmTypeReset',
-                    '타입 변경 시 기존 기본값·생성 규칙·ON UPDATE 제거를 확인했습니다.',
-                    false,
-                    bool,
-                  )}
-                {field('charset', 'Charset', blocked('charset'))}
-                {field(
-                  'collation',
-                  'Collation',
-                  blocked('collation'),
-                  document.database.kind === 'sqlite'
-                    ? [
-                        { value: '', label: '—' },
-                        ...['BINARY', 'NOCASE', 'RTRIM'].map((value) => ({ value, label: value })),
-                      ]
-                    : undefined,
-                )}
-                {column.physical.options.database === 'mysql' &&
-                  column.physical.options.onUpdate && (
-                    <>
-                      <p>
-                        ON UPDATE{' '}
-                        {nativeExpressionDisplay(column.physical.options.onUpdate, document)}
-                      </p>
-                      {field('removeOnUpdate', 'ON UPDATE 제거', false, bool)}
+                          ),
+                        [
+                          { value: 'preserve', label: t('현재 값') },
+                          { value: 'compare', label: t('수정') },
+                        ],
+                      )}
+                      {values.generationExpressionMode !== 'preserve' && (
+                        <NativeExpressionFields
+                          values={values}
+                          change={change}
+                          columns={(document.columns ?? []).filter(
+                            (item) => item.tableId === table.id && item.id !== column.id,
+                          )}
+                          disabled={
+                            typeChanged ||
+                            blocked(
+                              values.generationChoice === 'computed:stored'
+                                ? 'generatedStored'
+                                : 'generatedVirtual',
+                            )
+                          }
+                        />
+                      )}
                     </>
                   )}
-                {document.database.kind === 'mysql' && (
-                  <>
-                    {field('onUpdateMode', 'ON UPDATE 설정', typeChanged, [
-                      { value: 'preserve', label: t('현재 원문 유지') },
-                      { value: 'none', label: 'none' },
-                      {
-                        value: 'function',
-                        label: t('ON UPDATE 함수'),
-                        disabled: !onUpdateFunctions.some((item) => item.productUsable),
-                      },
-                    ])}
-                    {values.onUpdateMode === 'function' &&
-                      field('onUpdateFunction', 'ON UPDATE 함수', typeChanged, [
-                        { value: '', label: '—' },
-                        ...onUpdateFunctions.map((item) => ({
-                          value: item.id,
-                          label: `${item.id.split(':')[1]} · ${t(item.requiresArguments ? '인자 입력 필요' : item.engineAllowed ? '엔진에서 허용' : '입력·타입 조건에 맞지 않음')}${condition(item.code)}`,
-                          disabled: item.requiresArguments || !item.productUsable,
-                        })),
+                  {typeChanged &&
+                    field(
+                      'confirmTypeReset',
+                      '타입 변경 시 기존 기본값·생성 규칙·ON UPDATE 제거를 확인했습니다.',
+                      false,
+                      bool,
+                    )}
+                  {field('charset', 'Charset', blocked('charset'))}
+                  {field(
+                    'collation',
+                    'Collation',
+                    blocked('collation'),
+                    document.database.kind === 'sqlite'
+                      ? [
+                          { value: '', label: '—' },
+                          ...['BINARY', 'NOCASE', 'RTRIM'].map((value) => ({
+                            value,
+                            label: value,
+                          })),
+                        ]
+                      : undefined,
+                  )}
+                  {column.physical.options.database === 'mysql' &&
+                    column.physical.options.onUpdate && (
+                      <>
+                        <p>
+                          ON UPDATE{' '}
+                          {nativeExpressionDisplay(column.physical.options.onUpdate, document)}
+                        </p>
+                        {field('removeOnUpdate', 'ON UPDATE 제거', false, bool)}
+                      </>
+                    )}
+                  {document.database.kind === 'mysql' && (
+                    <>
+                      {field('onUpdateMode', 'ON UPDATE 설정', typeChanged, [
+                        { value: 'preserve', label: t('현재 원문 유지') },
+                        { value: 'none', label: 'none' },
+                        {
+                          value: 'function',
+                          label: t('ON UPDATE 함수'),
+                          disabled: !onUpdateFunctions.some((item) => item.productUsable),
+                        },
                       ])}
-                  </>
-                )}
+                      {values.onUpdateMode === 'function' &&
+                        field('onUpdateFunction', 'ON UPDATE 함수', typeChanged, [
+                          { value: '', label: '—' },
+                          ...onUpdateFunctions.map((item) => ({
+                            value: item.id,
+                            label: `${item.id.split(':')[1]} · ${t(item.requiresArguments ? '인자 입력 필요' : item.engineAllowed ? '엔진에서 허용' : '입력·타입 조건에 맞지 않음')}${condition(item.code)}`,
+                            disabled: item.requiresArguments || !item.productUsable,
+                          })),
+                        ])}
+                    </>
+                  )}
+                </PanelSection>
                 {metadata}
-              </PanelSection>
+              </>
             )}
           </>
         );

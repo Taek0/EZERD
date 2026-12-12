@@ -27,7 +27,10 @@ describe('property sidebar logical visibility', () => {
       expect(html.includes('<label hidden="">논리 이름')).toBe(!enabled);
       expect(html).toContain('role="combobox"');
       expect(html.indexOf('설명')).toBeLessThan(html.indexOf('기본 키(PK)'));
-      expect(html.indexOf('기본 키(PK)')).toBeLessThan(html.indexOf('NULL · 기본값'));
+      expect(html.indexOf('기본 키(PK)')).toBeLessThan(html.indexOf('>NULL<'));
+      expect(html.indexOf('>기본값<')).toBeLessThan(html.indexOf('<details'));
+      expect(html).toContain('NOT NULL');
+      expect(html).toContain('NULL 허용');
       expect(html).not.toMatch(/<details[^>]*open/);
       expect(f.document).toEqual(before);
       expect(f.context.onSave).not.toHaveBeenCalled();

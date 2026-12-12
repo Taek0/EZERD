@@ -331,6 +331,14 @@ it('counts exactly the visible keys and incoming/outgoing relations when changin
       expect(nodes(section.props.children).filter((node) => node.type === PanelRow)).toHaveLength(
         count,
       );
+      if (title === '테이블 관계') {
+        const row = nodes(section.props.children).find((node) => node.type === PanelRow)!;
+        const jump = row.props.action as ReactElement<{ onClick: () => void }>;
+        jump.props.onClick();
+        expect(
+          render().find((node) => node.type === NativeERDCanvas)!.props.tableFocus,
+        ).toMatchObject({ id: 'b' });
+      }
     }
   }
 });
