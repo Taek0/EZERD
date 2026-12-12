@@ -22,6 +22,7 @@ import type { GalleryProjectCreationOptions } from './project-create.js';
 
 registerTranslations({
   '전체 프로젝트': 'All projects',
+  '전체 프로젝트로 돌아가기': 'Back to all projects',
   '최근 수정순': 'Last updated',
   생성순: 'Creation order',
   '프로젝트 메뉴': 'Project menu',
@@ -121,6 +122,7 @@ export const ProjectGallery = forwardRef<GalleryHandle, Props>(function ProjectG
   const [error, setError] = useState('');
   const [sort, setSort] = useState<ProjectSort>('created');
   const input = useRef<HTMLInputElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
   const [indicator, setIndicator] = useState({ width: 0, transform: 'translateX(0)' });
   function update(value: Edit | null) {
@@ -374,6 +376,7 @@ export const ProjectGallery = forwardRef<GalleryHandle, Props>(function ProjectG
           <label className="erd-search">
             <span aria-hidden="true">⌕</span>
             <input
+              ref={searchInput}
               type="search"
               aria-label={t('프로젝트 검색')}
               placeholder={t('프로젝트 검색')}
@@ -551,9 +554,23 @@ export const ProjectGallery = forwardRef<GalleryHandle, Props>(function ProjectG
           !sorted.length &&
           !(edit && !edit.project) &&
           (p.search || p.status === 'archived') && (
-            <p className="erd-empty">
-              {t(p.search ? '검색 결과가 없습니다' : '보관한 프로젝트가 없습니다')}
-            </p>
+            <div className="erd-empty">
+              <span role="status">
+                {t(p.search ? '검색 결과가 없습니다' : '보관한 프로젝트가 없습니다')}
+              </span>
+              <Button
+                disabled={disabled}
+                onClick={() =>
+                  void act(() => {
+                    p.onSearch('');
+                    p.onStatus('active');
+                    searchInput.current?.focus();
+                  })
+                }
+              >
+                {t('전체 프로젝트로 돌아가기')}
+              </Button>
+            </div>
           )}
       </section>
       <footer>

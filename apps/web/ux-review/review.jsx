@@ -1,6 +1,5 @@
-import { useRef, useState, useLayoutEffect } from 'react';
+import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createPortal } from 'react-dom';
 import { ConfirmProvider } from '../src/components/ui/ConfirmProvider';
 import { NativeProjectView } from '../src/features/projects/NativeProjectView';
 import { ProjectGallery } from '../src/features/projects/ProjectGallery';
@@ -21,15 +20,12 @@ import { entry, project, sample } from './sample';
 import { Proposal } from './proposal';
 import './review.css';
 
-function Gallery({ improved, open }) {
+function Gallery({ open }) {
   const [status, setStatus] = useState('active');
   const [search, setSearch] = useState('');
   const found = status === 'active' && project.name.includes(search.trim());
-  const [host, setHost] = useState(null);
-  const root = useRef(null);
-  useLayoutEffect(() => setHost(root.current.querySelector('.erd-empty')), [found, status, search]);
   return (
-    <div ref={root} className="app-shell ux-gallery">
+    <div className="app-shell ux-gallery">
       <ProjectGallery
         workspaceId={project.workspaceId}
         projects={found ? [project] : []}
@@ -43,21 +39,6 @@ function Gallery({ improved, open }) {
         loading={false}
         onOpen={open}
       />
-      {improved &&
-        !found &&
-        host &&
-        createPortal(
-          <button
-            className="ux-btn ux-reset"
-            onClick={() => {
-              setSearch('');
-              setStatus('active');
-            }}
-          >
-            전체 프로젝트로 돌아가기
-          </button>,
-          host,
-        )}
     </div>
   );
 }
@@ -94,7 +75,7 @@ function Review() {
         </button>
       </div>
       {gallery ? (
-        <Gallery improved={improved} open={() => setGallery(false)} />
+        <Gallery open={() => setGallery(false)} />
       ) : improved ? (
         <Proposal history={history} setHistory={setHistory} leave={() => setGallery(true)} />
       ) : (

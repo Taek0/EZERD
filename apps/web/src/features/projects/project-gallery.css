@@ -288,6 +288,9 @@
   color: #8191a1;
 }
 .erd-empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
   grid-column: 1/-1;
   padding: 35px;
   text-align: center;

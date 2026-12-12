@@ -21,9 +21,6 @@
 .ux-gallery .erd-more {
   display: none;
 }
-.ux-reset {
-  margin: 14px auto 0;
-}
 .ux-bar,
 .ux-tools,
 .ux-path,
@@ -151,8 +148,7 @@
 }
 .ux-tools .ux-btn,
 .ux-pane .ux-btn,
-.ux-dialog .ux-btn,
-.ux-gallery .ux-reset {
+.ux-dialog .ux-btn {
   border: var(--ux-border);
   background: white;
 }
@@ -358,8 +354,7 @@
   font-family: var(--font-mono);
 }
 .ux-proposal :is(.ux-tools, .ux-path, .ux-camera, .ux-pane) button:enabled:hover,
-.ux-dialog button:hover,
-.ux-reset:hover {
+.ux-dialog button:hover {
   background: #e4edfb;
   color: #153b8c;
 }

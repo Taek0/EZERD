@@ -80,6 +80,22 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 describe('gallery native creation callback consumption', () => {
+  it('clears search and archive scope without creating a project on empty results', async () => {
+    const h = harness();
+    h.props.status = 'archived';
+    h.props.search = 'missing';
+    h.props.canEdit = false;
+    const reset = () =>
+      h.render().find((node) => node.props.children === '전체 프로젝트로 돌아가기');
+    h.props.loading = true;
+    expect(reset()).toBeUndefined();
+    h.props.loading = false;
+    (reset()!.props.onClick as () => void)();
+    await Promise.resolve();
+    expect(h.props.onStatus).toHaveBeenCalledWith('active');
+    expect(h.props.onSearch).toHaveBeenCalledWith('');
+    expect(h.onCreate).not.toHaveBeenCalled();
+  });
   it('creates a structural model after selecting no database', async () => {
     const h = harness();
     await h.begin();
