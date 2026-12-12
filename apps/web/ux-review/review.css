@@ -1,0 +1,586 @@
+.ux-review {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: white;
+  --ux-border: 1px solid var(--line);
+  --ux-active: #edf3ff;
+  --ux-blue: #234fb7;
+}
+.ux-review .ux-current,
+.ux-review .ux-gallery {
+  height: auto;
+  flex: 1;
+  min-height: 0;
+}
+.ux-review .ux-gallery {
+  overflow: auto;
+  position: relative;
+}
+.ux-gallery .erd-more {
+  display: none;
+}
+.ux-reset {
+  margin: 14px auto 0;
+}
+.ux-bar,
+.ux-tools,
+.ux-path,
+.ux-row,
+.ux-switch,
+.ux-btn,
+.ux-camera,
+.ux-status,
+.ux-owner,
+.ux-domain,
+.ux-field,
+.ux-camera button,
+.ux-search,
+.ux-path button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ux-bar,
+.ux-tools,
+.ux-path,
+.ux-status {
+  flex-shrink: 0;
+  padding: 0 18px;
+}
+.ux-spacer {
+  flex: 1;
+}
+.ux-bar {
+  height: 52px;
+  background: #1f304b;
+  color: white;
+  gap: 16px;
+  font-size: 13px;
+}
+.ux-bar b {
+  font-size: 21px;
+  letter-spacing: -1px;
+}
+.ux-bar b span {
+  color: #88afff;
+}
+.ux-context {
+  color: #c0cde0;
+  font-size: 12px;
+}
+.ux-bar button,
+.ux-tools button,
+.ux-path button,
+.ux-pane button,
+.ux-dialog button,
+.ux-camera button,
+.ux-btn {
+  cursor: pointer;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  padding: 0 10px;
+  min-height: 32px;
+  font-weight: 600;
+  color: inherit;
+  font-size: 13px;
+  justify-content: center;
+}
+.ux-review :is(.ux-bar, .ux-proposal, .ux-dialog) :is(input, button, select):focus-visible {
+  outline: 3px solid #729aff;
+  outline-offset: 1px;
+}
+.ux-review button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ux-switch {
+  padding: 3px;
+  gap: 1px;
+  background: #edf1f7;
+  border-radius: 8px;
+}
+.ux-switch button {
+  padding: 0 15px;
+  font-size: 12px;
+  min-height: 28px;
+}
+.ux-bar .ux-switch {
+  background: #0e1d3480;
+}
+.ux-switch button[aria-pressed='true'] {
+  color: #234474;
+  background: white;
+  box-shadow: 0 1px 3px #11243e22;
+}
+.ux-bar .ux-guide {
+  border: 1px solid #69809e;
+  color: white;
+  font-size: 12px;
+}
+.ux-bar button:hover {
+  box-shadow: inset 0 0 0 1px #acc0df;
+}
+.ux-proposal {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  font-size: 13px;
+}
+.ux-tools {
+  height: 60px;
+  gap: 14px;
+  border-bottom: var(--ux-border);
+}
+.ux-tools strong {
+  font-size: 18px;
+  letter-spacing: -0.5px;
+}
+.ux-db,
+.ux-count,
+.ux-status,
+.ux-proposal small,
+.ux-owner,
+.ux-dialog small {
+  color: #566b85;
+  font-size: 12px;
+  font-weight: 400;
+}
+.ux-tools .ux-btn,
+.ux-pane .ux-btn,
+.ux-dialog .ux-btn,
+.ux-gallery .ux-reset {
+  border: var(--ux-border);
+  background: white;
+}
+.ux-proposal .ux-btn[aria-label],
+.ux-dialog button[aria-label] {
+  padding: 0;
+  width: 33px;
+  height: 33px;
+  flex-shrink: 0;
+}
+.ux-tools .ux-undo[aria-label] {
+  width: auto;
+  padding: 0 10px;
+}
+.ux-path {
+  height: 46px;
+  gap: 5px;
+  border-bottom: var(--ux-border);
+}
+.ux-path button[aria-pressed='true'],
+.ux-path .ux-filter,
+.ux-path [aria-expanded='true'],
+.ux-pane [aria-current='true'],
+.ux-pane [data-cursor='true'] {
+  color: var(--ux-blue);
+  background: var(--ux-active);
+}
+.ux-path .ux-filter {
+  min-height: 28px;
+}
+.ux-count {
+  margin-right: 9px;
+}
+.ux-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  isolation: isolate;
+}
+.ux-pane {
+  flex-shrink: 0;
+  width: 252px;
+  background: #fff;
+  padding: 12px 14px 22px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.ux-left {
+  border-right: var(--ux-border);
+}
+.ux-right {
+  width: 276px;
+  border-left: var(--ux-border);
+}
+.ux-row,
+.ux-field,
+.ux-status {
+  justify-content: space-between;
+}
+.ux-row h2 {
+  font-size: 15px;
+  line-height: 1.45;
+  margin: 0;
+}
+.ux-pane h3,
+.ux-heading {
+  font-size: 13px;
+  font-weight: 650;
+  margin: 19px 0 7px;
+  padding-top: 16px;
+  border-top: var(--ux-border);
+}
+.ux-heading {
+  border: 0;
+  padding: 0 3px;
+  margin-top: 22px;
+}
+.ux-pane h3 small {
+  margin-left: 5px;
+}
+.ux-pane p {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted);
+  margin: 24px 4px;
+}
+.ux-pane .ux-row > .ux-btn {
+  border: 0;
+  color: #596d86;
+}
+.ux-search,
+.ux-select,
+.ux-rename input {
+  border: 1px solid #cdd8e6;
+  border-radius: 7px;
+  width: 100%;
+  height: 38px;
+  background: white;
+  padding: 0 10px;
+  margin-top: 10px;
+  color: var(--ink);
+  font-size: 13px;
+}
+.ux-search {
+  margin-top: 13px;
+  color: var(--muted);
+}
+.ux-search input {
+  padding: 0;
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  height: 100%;
+}
+.ux-search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px #315ed418;
+}
+.ux-review .ux-proposal .ux-search input:focus-visible {
+  outline: none;
+}
+.ux-search kbd {
+  border: var(--ux-border);
+  border-radius: 4px;
+  padding: 0 5px;
+  font-size: 11px;
+}
+.ux-search .ux-btn[aria-label] {
+  border: none;
+  width: 24px;
+  height: 26px;
+  min-height: 26px;
+}
+.ux-pane .ux-result {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: center;
+  width: 100%;
+  padding: 9px 8px;
+  text-align: left;
+  font-size: 13px;
+}
+.ux-result b,
+.ux-field span,
+.ux-title strong,
+.ux-owner {
+  overflow-wrap: anywhere;
+}
+.ux-result small,
+.ux-result b {
+  display: block;
+}
+.ux-result b {
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.ux-result > span:first-child {
+  display: flex;
+  justify-content: center;
+  font-size: 16px;
+}
+.ux-pane .ux-domain,
+.ux-pane .ux-field {
+  width: 100%;
+  min-height: 37px;
+  padding: 4px 8px;
+  text-align: left;
+}
+.ux-pane .ux-domain {
+  justify-content: flex-start;
+}
+.ux-pane i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.ux-owner {
+  margin: 20px 0 4px;
+}
+.ux-title strong {
+  font-size: 21px;
+  letter-spacing: -0.4px;
+}
+.ux-type {
+  margin: 15px 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+.ux-pane .ux-field {
+  font-size: 13px;
+  font-weight: 500;
+  justify-content: space-between;
+  min-height: 34px;
+}
+.ux-field small,
+.ux-type {
+  font-family: var(--font-mono);
+}
+.ux-proposal :is(.ux-tools, .ux-path, .ux-camera, .ux-pane) button:enabled:hover,
+.ux-dialog button:hover,
+.ux-reset:hover {
+  background: #e4edfb;
+  color: #153b8c;
+}
+.ux-board {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: clip;
+  cursor: grab;
+  touch-action: none;
+  background-color: var(--erd-background);
+  background-image: radial-gradient(var(--erd-grid-dot-color) 1px, transparent 1px);
+}
+.ux-board:active {
+  cursor: grabbing;
+}
+.ux-board .native-erd-world {
+  top: 0;
+  left: 0;
+}
+.ux-board .native-erd-node,
+.ux-board .native-erd-node header {
+  cursor: default;
+}
+.ux-board .native-table-footer > button:disabled {
+  visibility: hidden;
+}
+.ux-camera {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1px solid #ccd7e7;
+  padding: 4px;
+  gap: 1px;
+  white-space: nowrap;
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 3px 12px #23375214;
+  z-index: 10;
+  cursor: auto;
+}
+.ux-camera button {
+  min-width: 34px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.ux-camera button:first-child,
+.ux-camera button:nth-child(3) {
+  font-size: 17px;
+}
+.ux-camera button:last-child {
+  margin-left: 4px;
+  background: #eff4fe;
+  color: var(--ux-blue);
+}
+.ux-status {
+  height: 32px;
+  border-top: var(--ux-border);
+  font-size: 11px;
+}
+.ux-status span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ux-status b {
+  flex-shrink: 0;
+}
+.ux-dialog {
+  width: min(510px, 94vw);
+  max-height: 88dvh;
+  margin: auto;
+  padding: 24px;
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 18px 65px #0b21482b;
+  color: var(--ink);
+  line-height: 1.65;
+}
+.ux-dialog::backdrop {
+  background: #11234165;
+}
+.ux-dialog > form[method='dialog'] {
+  float: right;
+}
+.ux-dialog h2 {
+  font-size: 18px;
+}
+.ux-dialog ol {
+  padding-left: 20px;
+}
+.ux-dialog p {
+  font-size: 13px;
+  color: #465974;
+}
+.ux-dialog code {
+  color: var(--ux-blue);
+  font-weight: 600;
+}
+.ux-rename {
+  width: min(380px, 94vw);
+}
+.ux-rename input {
+  margin: 0;
+  font-size: 15px;
+}
+.ux-rename p {
+  margin: 10px 0 20px;
+}
+.ux-rename .ux-row {
+  justify-content: flex-end;
+}
+.ux-rename button.ux-primary {
+  background: var(--accent);
+  color: white;
+}
+@media (max-width: 1200px) {
+  .ux-pane {
+    width: 226px;
+    padding-inline: 11px;
+  }
+  .ux-right {
+    width: 242px;
+  }
+}
+@media (max-width: 980px) {
+  .ux-pane {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 20;
+    width: min(305px, 87vw);
+    box-shadow: 4px 0 20px #24385a21;
+  }
+  .ux-right {
+    left: auto;
+    right: 0;
+  }
+  .ux-context,
+  .ux-db {
+    display: none;
+  }
+  .ux-pane .ux-field,
+  .ux-pane .ux-domain {
+    min-height: 42px;
+  }
+}
+@media (max-width: 610px) {
+  .ux-body {
+    flex-direction: column;
+  }
+  .ux-body .ux-right {
+    position: static;
+    width: 100%;
+    height: 42%;
+    border-left: 0;
+    border-top: var(--ux-border);
+    box-shadow: 0 -3px 10px #24385a0c;
+    padding-top: 4px;
+  }
+  .ux-right .ux-owner {
+    margin: 5px 0;
+  }
+  .ux-right .ux-title strong {
+    font-size: 17px;
+  }
+  .ux-right .ux-type {
+    margin: 5px 0;
+  }
+  .ux-right h3 {
+    margin: 7px 0;
+    padding-top: 7px;
+  }
+  .ux-body[data-detail='true'] .ux-camera {
+    bottom: 5px;
+    transform: translateX(-50%) scale(0.92);
+  }
+  .ux-status span {
+    max-width: 60vw;
+  }
+  .ux-bar,
+  .ux-tools,
+  .ux-path,
+  .ux-status {
+    gap: 5px;
+    padding: 0 8px;
+  }
+  .ux-bar b {
+    font-size: 16px;
+    margin-right: 4px;
+  }
+  .ux-bar button.ux-guide,
+  .ux-switch button {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  .ux-tools {
+    height: 51px;
+  }
+  .ux-tools strong {
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ux-count,
+  .ux-undo span {
+    display: none;
+  }
+  .ux-path button {
+    padding: 0 5px;
+    font-size: 12px;
+  }
+  .ux-tools .ux-undo[aria-label] {
+    width: 32px;
+    padding: 0;
+  }
+  .ux-status {
+    font-size: 10px;
+  }
+  .ux-dialog {
+    padding: 16px;
+  }
+}
