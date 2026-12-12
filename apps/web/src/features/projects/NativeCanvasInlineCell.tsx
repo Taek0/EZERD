@@ -2,7 +2,7 @@ import './generic-translations.js';
 import { useCommittedEvent } from '../../shared/hooks/use-committed-event.js';
 import type { HTMLAttributes } from 'react';
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import type { NativeDesignDocument } from '@ezerd/model';
+import type { NativeDesignDocument, NativeTable, NativeColumn } from '@ezerd/model';
 import { Button, Input, Tooltip } from '../../components/ui/index.js';
 import { SearchType } from '../../components/ui/SearchType.js';
 import { message } from '../../shared/api/client.js';
@@ -21,6 +21,7 @@ import { nativeFormatInitial } from './native-editor-format.js';
 import { nativeTypeCurrentLabel } from './native-editor-policy.js';
 import {
   findNativeInlineInput,
+  nativeInlineDisplayInput,
   nativeInlineCommand,
   nativeInlineInput,
   nativeInlineKey,
@@ -40,6 +41,7 @@ registerTranslations({
 
 export interface NativeCanvasInlineCellProps {
   document: NativeDesignDocument;
+  measured?: { table: NativeTable; column?: NativeColumn };
   target: NativeInlineTarget;
   /** Omit context, or pass disabled, for a text-only read-only cell. */
   context?: NativeEditorContext | undefined;
@@ -55,7 +57,9 @@ export interface NativeCanvasInlineCellProps {
 /** The key isolates hook state and pending callbacks across actor/project/field changes. */
 export function NativeCanvasInlineCell(props: NativeCanvasInlineCellProps) {
   const { document, target, context } = props;
-  const input = findNativeInlineInput(document, target);
+  const input = props.measured
+    ? nativeInlineDisplayInput(target, props.measured.table, props.measured.column)
+    : findNativeInlineInput(document, target);
   if (!input) return null;
   const { column } = input;
   const display =

@@ -103,6 +103,7 @@ function NativeCanvasTableRows({
           )}
         </div>
         {metrics.rows.map((row) => {
+          const measured = { table, column: row.column };
           const primary = row.keys.split(' ').includes('PK');
           const connected = row.keys.split(' ').includes('FK');
           const canConnect = mode === 'physical' && primary && !!onConnectFromColumn;
@@ -140,6 +141,7 @@ function NativeCanvasTableRows({
                 {editorContext ? (
                   <NativeCanvasInlineCell
                     document={document}
+                    measured={measured}
                     target={{ tableId: table.id, columnId: row.column.id, mode, field: 'name' }}
                     context={editorContext}
                     className="native-table-inline"
@@ -190,6 +192,7 @@ function NativeCanvasTableRows({
                 {editorContext ? (
                   <NativeCanvasInlineCell
                     document={document}
+                    measured={measured}
                     target={{
                       tableId: table.id,
                       columnId: row.column.id,
@@ -262,6 +265,7 @@ function NativeCanvasTableRows({
                   {editorContext ? (
                     <NativeCanvasInlineCell
                       document={document}
+                      measured={measured}
                       target={{
                         tableId: table.id,
                         columnId: row.column.id,

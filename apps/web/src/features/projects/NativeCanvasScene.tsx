@@ -369,6 +369,7 @@ export const NativeCanvasScene = memo(function NativeCanvasScene({
                   editorContext ? (
                     <NativeCanvasInlineCell
                       document={base}
+                      measured={{ table }}
                       target={{ tableId: table.id, mode, field: 'name' }}
                       context={editorContext}
                       title

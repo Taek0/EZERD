@@ -26,6 +26,33 @@ function fixture() {
   return { document, table: document.tables![0]!, mode: 'physical' as const, onSelect: vi.fn() };
 }
 describe('source card rows rendered from native values', () => {
+  it.each(['physical', 'logical'] as const)(
+    'reuses measured %s cells without scanning document arrays',
+    (mode) => {
+      const p = fixture();
+      const metrics = nativeTableCanvasMetrics(p.document, p.table, mode);
+      const context = {
+        userId: decorationUserId,
+        snapshot: decorationSnapshot(p.document),
+        busy: false,
+        onSave: vi.fn(async () => true),
+      };
+      const tables = vi.spyOn(p.document.tables!, 'find');
+      const columns = vi.spyOn(p.document.columns!, 'find');
+      try {
+        const html = renderToStaticMarkup(
+          createElement(NativeCanvasTableRows, { ...p, mode, metrics, editorContext: context }),
+        );
+        expect(html.match(/data-inline-cell=/g)).toHaveLength(3);
+        expect(tables).not.toHaveBeenCalled();
+        expect(columns).not.toHaveBeenCalled();
+        expect(context.onSave).not.toHaveBeenCalled();
+      } finally {
+        tables.mockRestore();
+        columns.mockRestore();
+      }
+    },
+  );
   it.each(['postgresql', 'mysql', 'sqlite'] as const)(
     'retains %s native payloads while measuring opaque types',
     (kind) => {

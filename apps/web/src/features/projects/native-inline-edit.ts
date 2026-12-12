@@ -3,6 +3,8 @@ import {
   validateDatabaseDocument,
   validateDatabaseTypeParameters,
   type NativeDesignDocument,
+  type NativeColumn,
+  type NativeTable,
 } from '@ezerd/model';
 import {
   nativeEditorPolicy,
@@ -23,13 +25,27 @@ export function nativeInlineInput(document: NativeDesignDocument, target: Native
   return input;
 }
 
-/** Resolve once for rendering; absent/deleted objects render no cell. */
+/** Edits and saves always resolve against the latest document. */
 export function findNativeInlineInput(document: NativeDesignDocument, target: NativeInlineTarget) {
   const table = document.tables?.find((t) => t.id === target.tableId);
   const column = target.columnId
     ? document.columns?.find((c) => c.id === target.columnId && c.tableId === target.tableId)
     : undefined;
-  if (!table || (target.columnId && !column)) return null;
+  return table ? nativeInlineDisplayInput(target, table, column) : null;
+}
+
+/** Canvas rows already have both objects from this render's measurement pass. */
+export function nativeInlineDisplayInput(
+  target: NativeInlineTarget,
+  table: NativeTable,
+  column?: NativeColumn,
+) {
+  if (
+    table.id !== target.tableId ||
+    column?.id !== target.columnId ||
+    (column && column.tableId !== table.id)
+  )
+    return null;
   const item = column ?? table;
   const value =
     target.field === 'name'
