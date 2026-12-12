@@ -20,6 +20,7 @@ import {
   nativeCanvasDraftScene,
   nativeCanvasMoveCommand,
   nativeCanvasWheel,
+  nativeFitCamera,
   nativeCanvasExportBlocker,
 } from './NativeERDCanvas.js';
 import { loadNativeEditorDraft, storeNativeEditorDraft } from './native-editor-draft.js';
@@ -30,6 +31,24 @@ import { setLocale } from '../../shared/i18n/index.js';
 import { NativePropertyEditor } from './NativePropertyEditor.js';
 import { NativeEditorForm } from './native-editor-form.js';
 
+describe('fit visible scene to usable canvas area', () => {
+  it('centers negative coordinates and keeps 20px clear on the limiting axis', () => {
+    const bounds = { x: -300, y: -100, width: 1200, height: 800 };
+    const camera = nativeFitCamera('__tables__', bounds, 640, 500);
+    expect(camera).toEqual({ viewId: '__tables__', zoom: 0.5, x: 170, y: 100 });
+    expect(nativeFitCamera('overview', bounds, 1800, 440).zoom).toBe(0.5);
+  });
+  it('keeps small scenes at 100% and observes the existing minimum zoom', () => {
+    const bounds = { x: 200, y: 200, width: 200, height: 100 };
+    expect(nativeFitCamera('overview', bounds, 800, 600)).toEqual({
+      viewId: 'overview',
+      zoom: 1,
+      x: 100,
+      y: 50,
+    });
+    expect(nativeFitCamera('overview', { ...bounds, width: 20000 }, 800, 600).zoom).toBe(0.1);
+  });
+});
 describe('native scene measurement reuse', () => {
   it('measures each table once when several foreign keys reuse its column ports', () => {
     const { document } = fixture();

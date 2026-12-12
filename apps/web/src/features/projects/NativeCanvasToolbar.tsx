@@ -22,6 +22,7 @@ registerTranslations({
   '손 도구': 'Hand tool',
   '캔버스 도구': 'Canvas tools',
   '배율 100%로 초기화': 'Reset zoom to 100%',
+  '화면 맞춤': 'Fit to screen',
   '＋ 테이블': '＋ Table',
   '＋ 도메인': '＋ Domain',
   '＋ 메모': '＋ Note',
@@ -415,8 +416,16 @@ export function NativeCameraControls({
       <IconButton aria-label={t('확대')} tooltip={t('확대')} onClick={() => onZoom(1.2)}>
         ＋
       </IconButton>
-      <IconButton aria-label={t('중앙으로')} tooltip={t('중앙으로')} onClick={onFit}>
-        ⌖
+      <IconButton aria-label={t('화면 맞춤')} tooltip={t('화면 맞춤')} onClick={onFit}>
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path
+            d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
       </IconButton>
     </div>
   );

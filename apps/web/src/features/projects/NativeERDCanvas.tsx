@@ -11,6 +11,7 @@ import { pinPosition, reviewCanvasView, type ReviewTarget } from '../comments/co
 import type { NativeDomainFilterValue } from './NativeDomainFilter.js';
 import { selectionRect, intersectingObjects } from '../canvas/canvas-selection.js';
 import { createCameraFrame } from '../canvas/camera-frame.js';
+import { nativeCanvasBounds } from './native-canvas-png.js';
 import { createSelectionFrame, retainSelection } from '../canvas/selection-frame.js';
 import {
   canvasToolShortcut,
@@ -156,7 +157,6 @@ registerTranslations({
   '메모 추가': 'Add note',
   '메모 수정': 'Edit note',
   '메모 삭제': 'Delete note',
-  중앙으로: 'Center view',
   확대: 'Zoom in',
   축소: 'Zoom out',
   '이 화면에 표시할 노드가 없습니다.': 'There are no nodes to display in this view.',
@@ -178,6 +178,21 @@ const zoomLimit = (value: number) =>
     viewportSchema.shape.zoom.minValue!,
     Math.min(viewportSchema.shape.zoom.maxValue!, value),
   );
+/** Keep a screen-space margin even when the scene is much larger than its viewport. */
+export function nativeFitCamera(
+  viewId: string,
+  bounds: { x: number; y: number; width: number; height: number },
+  width: number,
+  height: number,
+): Viewport {
+  const zoom = zoomLimit(Math.min(1, (width - 40) / bounds.width, (height - 40) / bounds.height));
+  return {
+    viewId,
+    zoom,
+    x: limit(width / 2 - (bounds.x + bounds.width / 2) * zoom),
+    y: limit(height / 2 - (bounds.y + bounds.height / 2) * zoom),
+  };
+}
 export function nativeCanvasWheel(
   camera: Viewport,
   event: Parameters<typeof wheelCamera>[1],
@@ -544,6 +559,14 @@ function NativeCanvasWorkspace({
     pending?: boolean;
   } | null>(null);
   const surface = useRef<HTMLDivElement | null>(null);
+  function frameBounds(bounds: { x: number; y: number; width: number; height: number }) {
+    const element = surface.current;
+    if (!element) return;
+    const rect = element.getBoundingClientRect();
+    const controls = element.querySelector('.native-camera-controls')?.getBoundingClientRect();
+    const height = controls && controls.top > rect.top ? controls.top - rect.top : rect.height;
+    if (rect.width && height) setCamera(nativeFitCamera(effectiveView, bounds, rect.width, height));
+  }
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -2723,9 +2746,8 @@ function NativeCanvasWorkspace({
             );
           }}
           onFit={() => {
-            const x = drawn.nodes.length ? Math.min(...drawn.nodes.map((node) => node.x)) : 0;
-            const y = drawn.nodes.length ? Math.min(...drawn.nodes.map((node) => node.y)) : 0;
-            setCamera({ viewId: effectiveView, x: limit(24 - x), y: limit(24 - y), zoom: 1 });
+            if (drawn.nodes.length) frameBounds(nativeCanvasBounds(base, drawn, 0));
+            else setCamera({ viewId: effectiveView, x: 24, y: 24, zoom: 1 });
           }}
         />
         {!drawn.nodes.length && (

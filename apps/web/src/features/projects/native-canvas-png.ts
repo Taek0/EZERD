@@ -30,7 +30,7 @@ const pathPoints = (path: string) => {
     y: values[i * 2 + 1]!,
   }));
 };
-export function nativeCanvasBounds(document: NativeDesignDocument, scene: Scene) {
+export function nativeCanvasBounds(document: NativeDesignDocument, scene: Scene, padding = 64) {
   if (!scene.nodes.length) throw Error('canvas.export-empty');
   const geometry = nativeDomainGeometry(document, scene.nodes);
   const points = [
@@ -61,10 +61,10 @@ export function nativeCanvasBounds(document: NativeDesignDocument, scene: Scene)
     maxX = Math.max(maxX, point.x);
     maxY = Math.max(maxY, point.y);
   }
-  const x = minX - 64,
-    y = minY - 64;
-  const width = Math.ceil(maxX - x + 64),
-    height = Math.ceil(maxY - y + 64),
+  const x = minX - padding,
+    y = minY - padding;
+  const width = Math.ceil(maxX - x + padding),
+    height = Math.ceil(maxY - y + padding),
     scale = 2;
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0)
     throw Error('canvas.export-size-limit');
