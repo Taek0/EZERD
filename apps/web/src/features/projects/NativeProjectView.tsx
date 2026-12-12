@@ -101,8 +101,10 @@ registerTranslations({
   '◌ 저장 확인 중…': '◌ Confirming save…',
   '○ 오프라인': '○ Offline',
   '! 확인 필요': '! Action needed',
-  '○ 보관된 입력': '○ Preserved input',
-  '✓ 저장 기준 확인됨': '✓ Saved baseline confirmed',
+  '○ 미저장 입력': '○ Unsaved input',
+  '✓ 서버 저장본 확인': '✓ Server snapshot confirmed',
+  '입력 복구': 'Recover input',
+  '복구 닫기': 'Close recovery',
   '○ 로컬 반영됨 · 자동저장 대기': '○ Applied locally · Waiting to autosave',
   '○ 로컬 반영됨 · 오프라인': '○ Applied locally · Offline',
   '◌ 로컬 반영됨 · 동기화 중…': '◌ Applied locally · Syncing…',
@@ -753,8 +755,10 @@ export function NativeProjectView({
   activePermission.current = editable;
   const activeDocument = useRef(doc);
   activeDocument.current = doc;
-  const recoveryActorCurrent = (actor: string) =>
-    actor === userId && currentEditor() && currentTransferUserId() === actor;
+  const recoveryActorCurrent = useCallback(
+    (actor: string) => actor === userId && currentEditor() && currentTransferUserId() === actor,
+    [userId, editorIdentity, generation],
+  );
   function canRecoverDraft(input: NativeDraftArchiveEntry) {
     if (!recoveryActorCurrent(input.userId) || input.projectId !== snapshot.project.id)
       return false;
@@ -1465,10 +1469,26 @@ export function NativeProjectView({
                       : saveStatus === 'attention'
                         ? '! 확인 필요'
                         : saveStatus === 'draft'
-                          ? '○ 보관된 입력'
-                          : '✓ 저장 기준 확인됨',
+                          ? '○ 미저장 입력'
+                          : '✓ 서버 저장본 확인',
               )}
             </span>
+            {userId &&
+              (draftRecoveryOpen ||
+                pending ||
+                rejectedIntents.length > 0 ||
+                saveStatus === 'attention' ||
+                (dirty &&
+                  (saveStatus === 'offline' || saveStatus === 'draft') &&
+                  !previewCache.current.localPending &&
+                  !previewCache.current.localDrafts)) && (
+                <Button
+                  aria-expanded={draftRecoveryOpen}
+                  onClick={() => setDraftRecoveryOpen((value) => !value)}
+                >
+                  {t(draftRecoveryOpen ? '복구 닫기' : '입력 복구')}
+                </Button>
+              )}
             {userId && (
               <NativeHistoryControls
                 key={`history-controls:${userId}:${snapshot.project.id}`}

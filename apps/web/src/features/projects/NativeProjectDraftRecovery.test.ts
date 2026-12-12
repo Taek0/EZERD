@@ -32,6 +32,7 @@ import {
 const hooks = vi.hoisted(() => ({
   active: null as HookDriverState | null,
   actor: '00000000-0000-4000-8000-000000000001',
+  durable: 'empty',
   stage: vi.fn(),
   send: vi.fn(),
 }));
@@ -51,7 +52,7 @@ vi.mock('./native-save.js', async (original) => ({
   sendNativePending: hooks.send,
 }));
 vi.mock('./native-export-state.js', () => ({
-  useNativeDurableState: () => 'empty',
+  useNativeDurableState: () => hooks.durable,
   useNativeExportBlocked: () => false,
 }));
 vi.mock('react', async (original) => {
@@ -147,8 +148,25 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
   hooks.actor = clipboardActor;
+  hooks.durable = 'empty';
 });
 describe('native root explicit recovery connection', () => {
+  it('opens recovery from a save warning without submitting anything or replacing the live actor check', () => {
+    const root = renderer(),
+      props = fixture();
+    hooks.durable = 'unknown';
+    const render = () => root.render(() => NativeProjectView(props));
+    click(render(), '입력 복구');
+    const panel = child(render(), NativeDraftRecoveryPanel);
+    expect(panel.props.isActorCurrent).toBe(
+      child(render(), NativeDraftRecoveryPanel).props.isActorCurrent,
+    );
+    click(render(), '복구 닫기');
+    expect(child(render(), NativeDraftRecoveryPanel)).toBeUndefined();
+    expect(hooks.stage).not.toHaveBeenCalled();
+    expect(hooks.send).not.toHaveBeenCalled();
+    root.unmount();
+  });
   it.each([
     ['format:column:ca', NativePropertyEditor, undefined],
     ['create:column:a', NativeStructureEditor, { action: 'column', target: '' }],
