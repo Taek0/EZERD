@@ -11,6 +11,10 @@ import { projectNativeLocalColumns, type NativeLocalEntry } from './native-local
 import { useInspectorResize } from './use-inspector-resize.js';
 import { NativeNavigatorDomain } from './NativeNavigatorDomain.js';
 import { useNavigatorResize } from './use-navigator-resize.js';
+import {
+  toolShortcutInputSelector,
+  toolShortcutOverlaySelector,
+} from '../canvas/canvas-tool-shortcuts.js';
 import { NativeNavigatorTable } from './NativeNavigatorTable.js';
 import './native-project-navigator.css';
 import { NativeDesignDetails } from './NativeDesignDetails.js';
@@ -108,6 +112,9 @@ registerTranslations({
   '컬럼 접기': 'Collapse columns',
   '컬럼 펼치기': 'Expand columns',
   '테이블·컬럼·관계 검색': 'Search tables, columns and relations',
+  '도메인·테이블·컬럼·관계 검색': 'Search domains, tables, columns and relations',
+  '전체에서 찾기': 'Search all domains',
+  '검색 결과가 없습니다': 'No results found',
   속성: 'Properties',
   도메인: 'Domains',
   '소속 도메인': 'Domain membership',
@@ -439,6 +446,33 @@ export function NativeProjectView({
   );
   const navigatorSearch = useRef<HTMLInputElement>(null);
   const navigatorToggle = useRef<HTMLButtonElement>(null);
+  const [tableFocus, setTableFocus] = useState<{ id: string; done: () => void } | null>(null);
+  const [modelOpen, setModelOpen] = useState(false);
+  const [relationsOpen, setRelationsOpen] = useState(false);
+  const searching = !!search.trim();
+  const preserveSearch = useRef(false);
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (
+        event.key !== '/' ||
+        event.repeat ||
+        event.defaultPrevented ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.metaKey ||
+        event.isComposing ||
+        event.keyCode === 229 ||
+        (event.target instanceof Element && event.target.closest(toolShortcutInputSelector)) ||
+        document.querySelector(toolShortcutOverlaySelector)
+      )
+        return;
+      event.preventDefault();
+      setNavigatorOpen(true);
+      requestAnimationFrame(() => navigatorSearch.current?.select());
+    }
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, []);
   const navigatorResize = useNavigatorResize();
   const [inspectorTab, setInspectorTab] = useState<'properties' | 'domains'>('properties');
   const [inspectorWidth, setInspectorWidth] = useState(() => {
@@ -1208,8 +1242,9 @@ export function NativeProjectView({
         !editable),
   });
   function selectFromNavigator(tableId: string, columnId?: string) {
+    if (relationArranging) return;
     leaveRecoveredSelection();
-    if (canvasView === 'overview') setRequestedView({ id: '__tables__', nonce: Date.now() });
+    setTableFocus({ id: tableId, done: () => setTableFocus(null) });
     setSelected(tableId);
     setSelectedDomain(null);
     setSelectedTableRelation(null);
@@ -1220,6 +1255,34 @@ export function NativeProjectView({
     setInspectorTab('properties');
     setInspectorOpen(true);
   }
+  function selectSearchResult() {
+    if (!searching || relationArranging) return;
+    for (const table of tables) {
+      if (matches(table.physical.name, table.logical.name)) return selectFromNavigator(table.id);
+      const column = navigatorColumns
+        .get(table.id)
+        ?.find((item) => matches(item.physicalName, item.logicalName));
+      if (column) return selectFromNavigator(table.id, column.id);
+    }
+    const relation =
+      canvasView === 'overview' ? filteredDomainRelations[0] : filteredTableRelations[0];
+    if (relation)
+      return requestAction(
+        canvasView === 'overview' ? 'domainRelation' : 'tableRelation',
+        relation.id,
+      );
+    if (tables[0]) selectFromNavigator(tables[0].id);
+  }
+  const modelCount =
+    canvasView === 'overview'
+      ? (doc?.domains.filter(
+          (item) =>
+            (domain === '*' || domain === item.id) &&
+            (matches(item.name) || tablesByDomain.has(item.id)),
+        ).length ?? 0) + Number(tablesByDomain.has(null))
+      : tables.length;
+  const relationCount =
+    canvasView === 'overview' ? filteredDomainRelations.length : filteredTableRelations.length;
   const navigatorControl = (
     <IconButton
       ref={navigatorToggle}
@@ -1575,12 +1638,27 @@ export function NativeProjectView({
                       {t('현재 화면 검색')}
                       <Input
                         ref={navigatorSearch}
+                        type="search"
+                        aria-keyshortcuts="/"
                         aria-label={t('현재 화면 검색')}
                         placeholder={t(
-                          canvasView === 'overview' ? '도메인·관계 검색' : '테이블·컬럼·관계 검색',
+                          canvasView === 'overview'
+                            ? '도메인·테이블·컬럼·관계 검색'
+                            : '테이블·컬럼·관계 검색',
                         )}
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+                          if (event.key === 'Enter' && searching) {
+                            event.preventDefault();
+                            selectSearchResult();
+                          }
+                          if (event.key === 'Escape' && searching) {
+                            event.preventDefault();
+                            setSearch('');
+                          }
+                        }}
                       />
                     </label>
                     <Select
@@ -1606,16 +1684,40 @@ export function NativeProjectView({
                         </option>
                       ))}
                     </Select>
+                    {searching && (domain !== '*' || canvasScope?.filter) && (
+                      <Button
+                        disabled={relationArranging}
+                        onClick={() => {
+                          setDomain('*');
+                          if (canvasScope?.filter) {
+                            preserveSearch.current = true;
+                            setRequestedView((previous) => ({
+                              id: '__tables__',
+                              nonce: (previous?.nonce ?? 0) + 1,
+                            }));
+                          }
+                          navigatorSearch.current?.focus();
+                        }}
+                      >
+                        {t('전체에서 찾기')}
+                      </Button>
+                    )}
                     <PanelSection
                       title={t('데이터 모델')}
                       defaultOpen={false}
-                      count={canvasView === 'overview' ? doc.domains.length : tables.length}
+                      open={searching || modelOpen}
+                      onOpenChange={(value) => {
+                        if (!searching) setModelOpen(value);
+                      }}
+                      count={modelCount}
                     >
                       <PanelList
                         empty={t(
-                          canvasView === 'overview'
-                            ? '표시할 도메인이 없습니다.'
-                            : '선택한 범위에 테이블이 없습니다.',
+                          searching
+                            ? '검색 결과가 없습니다'
+                            : canvasView === 'overview'
+                              ? '표시할 도메인이 없습니다.'
+                              : '선택한 범위에 테이블이 없습니다.',
                         )}
                       >
                         {[
@@ -1688,11 +1790,11 @@ export function NativeProjectView({
                     </PanelSection>
                     <PanelSection
                       title={t(canvasView === 'overview' ? '도메인 관계' : '테이블 관계')}
-                      count={
-                        canvasView === 'overview'
-                          ? filteredDomainRelations.length
-                          : filteredTableRelations.length
-                      }
+                      count={relationCount}
+                      open={searching ? relationCount > 0 : relationsOpen}
+                      onOpenChange={(value) => {
+                        if (!searching) setRelationsOpen(value);
+                      }}
                       defaultOpen={false}
                     >
                       <PanelList empty={t('표시할 관계가 없습니다.')}>
@@ -1750,6 +1852,7 @@ export function NativeProjectView({
                 }
               >
                 <NativeERDCanvas
+                  tableFocus={tableFocus}
                   key={`${userId ?? ''}:${snapshot.project.id}:recovery:${recoveryEpoch}`}
                   document={doc}
                   {...((previews.length ||
@@ -1841,7 +1944,8 @@ export function NativeProjectView({
                     setEditingColumn(null);
                     setEditingConstraint(null);
                     setCreateRequest(null);
-                    setSearch('');
+                    if (!preserveSearch.current) setSearch('');
+                    preserveSearch.current = false;
                     setDomain('*');
                     setInspectorTab(id === 'overview' ? 'domains' : 'properties');
                   }}

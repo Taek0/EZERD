@@ -276,6 +276,7 @@ function NativeCanvasWorkspace({
   onRequestAction: onRequestActionFromParent,
   selectedColumnId,
   requestedView,
+  tableFocus,
   onCanvasScopeChange: onCanvasScopeChangeFromParent,
   renderExportActions,
   toolbarHost,
@@ -327,6 +328,7 @@ function NativeCanvasWorkspace({
   onRequestAction?: (action: string, target: string, values?: Record<string, string>) => void;
   selectedColumnId?: string | undefined;
   requestedView?: { id: string; nonce: number };
+  tableFocus?: { id: string; done: () => void } | null;
   onCanvasScopeChange?: (scope: {
     viewId: string;
     filter: NativeDomainFilterValue | null;
@@ -923,35 +925,36 @@ function NativeCanvasWorkspace({
   );
   const scopeCallback = useRef(onCanvasScopeChange);
   scopeCallback.current = onCanvasScopeChange;
-  useEffect(
-    () =>
-      scopeCallback.current?.({
-        viewId: effectiveView,
-        filter: domainFilter,
-        visibleObjectIds: scopeVisibleObjectIds,
-        selectedObjectId: blankSelection
-          ? null
-          : (selectedRelationId ??
-            selectedDomainRelation ??
-            scene.nodes.find((node) => node.id === selectedNode)?.objectId ??
-            selectedTableId ??
-            selectedDomainId ??
-            null),
-        selectedNode: scene.nodes.find((node) => node.id === selectedNode) ?? null,
-      }),
-    [
-      scene,
-      scopeVisibleObjectIds,
-      effectiveView,
-      domainFilter,
-      selectedNode,
-      selectedTableId,
-      selectedDomainId,
-      selectedRelationId,
-      selectedDomainRelation,
-      blankSelection,
-    ],
-  );
+  useEffect(() => {
+    // Do not send the previous selection back to the inspector during a navigator jump.
+    if (tableFocus) return;
+    scopeCallback.current?.({
+      viewId: effectiveView,
+      filter: domainFilter,
+      visibleObjectIds: scopeVisibleObjectIds,
+      selectedObjectId: blankSelection
+        ? null
+        : (selectedRelationId ??
+          selectedDomainRelation ??
+          scene.nodes.find((node) => node.id === selectedNode)?.objectId ??
+          selectedTableId ??
+          selectedDomainId ??
+          null),
+      selectedNode: scene.nodes.find((node) => node.id === selectedNode) ?? null,
+    });
+  }, [
+    tableFocus,
+    scene,
+    scopeVisibleObjectIds,
+    effectiveView,
+    domainFilter,
+    selectedNode,
+    selectedTableId,
+    selectedDomainId,
+    selectedRelationId,
+    selectedDomainRelation,
+    blankSelection,
+  ]);
   const selectionIds = visibleSelection.length
     ? visibleSelection
     : selectedNode
@@ -995,6 +998,23 @@ function NativeCanvasWorkspace({
     marqueeGesture.current = null;
     groupOrigins.current = null;
   }, [effectiveView, userId, snapshot.project.id]);
+  useEffect(() => {
+    if (!tableFocus) return;
+    const node = drawn.nodes.find((item) => item.objectId === tableFocus.id);
+    if (!node && (effectiveView !== TABLES_VIEW_ID || domainFilter)) {
+      // Crossing a domain boundary is the only reason to clear a canvas filter.
+      setDomainFilter(null);
+      setViewId(TABLES_VIEW_ID);
+      return;
+    }
+    setSelectedRelationId(null);
+    setSelectedDomainRelation(null);
+    setBlankSelection(false);
+    setSelectedNode(node?.id ?? null);
+    setSelectedObjectIds(node ? [node.objectId] : []);
+    if (node) frameBounds(node);
+    tableFocus.done();
+  }, [tableFocus, drawn, effectiveView, domainFilter]);
   function preservePlacements(placements: NodeLayout[]) {
     if (!userId || !placementEditable || allBusy || stale || !placements.length) return;
     if (placements.length > 100) {

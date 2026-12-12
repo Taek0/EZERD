@@ -560,7 +560,23 @@ it('retains navigator search while selecting a matching column and preserves the
   });
   const rows = ui.render().filter((node) => node.type === NativeNavigatorTable);
   expect(rows.map((row) => row.props.name)).toEqual(['audit']);
-  (rows[0]!.props.onSelectColumn as (id: string) => void)('cb');
+  const results = ui
+    .render()
+    .find((node) => node.type === PanelSection && node.props.title === '데이터 모델')!;
+  expect(results.props.open).toBe(true);
+  expect(results.props.count).toBe(1);
+  const search = () => ui.render().find((node) => node.props['aria-label'] === '현재 화면 검색')!;
+  const press = (key: string, isComposing = false) =>
+    (search().props.onKeyDown as (e: unknown) => void)({
+      key,
+      nativeEvent: { isComposing },
+      preventDefault() {},
+    });
+  press('Enter', true);
+  expect(ui.canvas().props.tableFocus).toBeNull();
+  press('Enter');
+  expect(ui.canvas().props.tableFocus).toMatchObject({ id: 'b' });
+  expect(ui.canvas().props.selectedColumnId).toBe('cb');
   expect(
     ui.render().find((node) => node.props['aria-label'] === '현재 화면 검색')!.props.value,
   ).toBe('copy');
@@ -570,6 +586,12 @@ it('retains navigator search while selecting a matching column and preserves the
       .filter((node) => node.type === NativeNavigatorTable)
       .map((node) => node.props.name),
   ).toEqual(['audit']);
+  press('Escape');
+  expect(search().props.value).toBe('');
+  expect(
+    ui.render().find((node) => node.type === PanelSection && node.props.title === '데이터 모델')!
+      .props.open,
+  ).toBe(false);
 });
 
 describe('project design mode', () => {

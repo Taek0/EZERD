@@ -203,6 +203,7 @@ async function panHarness() {
     onReload: vi.fn(),
     onSelect: vi.fn(),
     requestedView: { id: '__tables__', nonce: 0 },
+    tableFocus: null as { id: string; done: () => void } | null,
     selectedTableId: 'a',
     onCanvasScopeChange: vi.fn(),
   };
@@ -355,6 +356,26 @@ it('anchors toolbar zoom to the latest pending pan and cancels its stale frame',
   await act(async () => stale.forEach((callback) => callback(0)));
   await ui.pointer('pointerup', 200);
   expect(ui.transform()).toBe(zoomed);
+});
+
+it('jumps from the domain map to the requested table without a save or stale scope', async () => {
+  const ui = await panHarness();
+  ui.props.requestedView = { id: 'overview', nonce: 1 };
+  await ui.render();
+  ui.surface.getBoundingClientRect = () => new DOMRect(0, 0, 700, 500);
+  const done = vi.fn();
+  ui.props.tableFocus = { id: 'b', done };
+  ui.props.selectedTableId = 'b';
+  await ui.render();
+  expect(done).toHaveBeenCalledOnce();
+  ui.props.tableFocus = null;
+  await ui.render();
+  expect(ui.props.onCanvasScopeChange.mock.lastCall![0]).toMatchObject({
+    viewId: '__tables__',
+    selectedObjectId: 'b',
+  });
+  expect(ui.transform()).not.toBe('translate(24px, 24px) scale(1)');
+  expect(ui.props.onSave).not.toHaveBeenCalled();
 });
 
 it('retains visible scope array identity when only selected table changes', async () => {
