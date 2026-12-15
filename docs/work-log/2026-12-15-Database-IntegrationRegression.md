@@ -24,3 +24,18 @@
 - 관계 조회 1건은 도메인 필터 ID를 별도 배치 ID로 사용했다. [공용 테이블 좌표](../../apps/server/src/shared/table-canvas-view.ts)를 쓰도록 테스트 데이터를 고치고 도메인에서 관계, 대응 테이블과 좌표, 저장 승인 순서를 검증한다. 기존 문서에 남은 별도 배치 데이터는 수정하지 않는다.
 
 MCP와 버전별 문서 통합 검사 2개 파일 49건이 모두 통과했다. 저장 속성 검증을 추가한 WebSocket과 PostgreSQL 기본값 검사도 66건이 통과했다.
+
+## 전체 통합 실행과 최종 확인
+
+[회귀 실행기](../../apps/server/scripts/test-regression.mjs)에서 기존에 건너뛰던 3건도 실행했다. 이력 페이지 조회 1건의 전용 환경 변수를 Native/API 그룹에 설정하고 워크스페이스 순서 업그레이드 2건을 워크스페이스 그룹에 배치했다. 두 파일은 별도 임시 DB를 만들고 종료 시 정리한다.
+
+| 검사 | 결과 |
+| --- | --- |
+| `pnpm test:regression` 빌드·마이그레이션 | 성공 |
+| Native/API·MCP·WebSocket | 26개 파일, 483건 통과 |
+| 워크스페이스 | 4개 파일, 18건 통과 |
+| DB 통합 전체 | 30개 파일, **501건 통과, 0건 실패, 0건 건너뜀** |
+| `pnpm exec vitest run --maxWorkers=4` | 기본 검사 3,199건 통과, 기본 실행 조건상 500건 건너뜀 |
+| `pnpm format`, `pnpm format:check`, `pnpm -r typecheck` | 성공 |
+
+테스트 파일과 실행기, 문서만 변경했다. 제품 코드나 기존 DB의 데이터를 변경하지 않았다. 기존 Vite 청크 크기 경고와 Windows에서 임시 DB 마이그레이션 실행 시 Node의 DEP0190 경고는 남아 있다.
