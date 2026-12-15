@@ -6,8 +6,9 @@ allowBuilds:
   core-js: false
   esbuild: true
 
-minimumReleaseAgeExclude:
-  - zod@4.6.5
+overrides:
+  # drizzle-kit loads this legacy adapter alongside its own patched esbuild.
+  '@esbuild-kit/core-utils@3.3.2>esbuild': 0.25.12
 
 saveExact: true
 engineStrict: true
