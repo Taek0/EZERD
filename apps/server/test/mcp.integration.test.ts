@@ -455,8 +455,18 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')('MCP PostgreSQL and HTTP integ
       };
       try {
         // Real consumers discover schemas first, enabling SDK validation of every output below.
-        expect((await a.instance.listTools()).tools).toHaveLength(50);
-        await b.instance.listTools();
+        const { tools } = await a.instance.listTools();
+        expect(tools).toHaveLength(51);
+        expect((await b.instance.listTools()).tools.map((tool) => tool.name)).toEqual(
+          tools.map((tool) => tool.name),
+        );
+        const guide = await call(a, 'get_native_command_guide', {
+          command: 'add_table_reference',
+          databaseKind: kind,
+        });
+        expect(guide.examples).toContainEqual(
+          expect.objectContaining({ type: 'add_table_reference', viewId: '__tables__' }),
+        );
         const created = await call(a, 'create_project', {
           workspaceId,
           name: `MCP ${kind} native`,
@@ -591,7 +601,7 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')('MCP PostgreSQL and HTTP integ
     await b.instance.connect(b.transport);
     try {
       const listedTools = await a.instance.listTools();
-      expect(listedTools.tools).toHaveLength(50);
+      expect(listedTools.tools).toHaveLength(51);
       for (const name of [
         'get_personal_state',
         'apply_personal_changes',
@@ -609,7 +619,11 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')('MCP PostgreSQL and HTTP integ
           name,
         ).toBe(true);
       }
-      for (const name of ['get_project_database_capabilities', 'get_project_document_state'])
+      for (const name of [
+        'get_project_database_capabilities',
+        'get_project_document_state',
+        'get_native_command_guide',
+      ])
         expect(listedTools.tools.find((tool) => tool.name === name)).toMatchObject({
           annotations: { readOnlyHint: true, destructiveHint: false },
         });
@@ -1039,14 +1053,14 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')('MCP PostgreSQL and HTTP integ
             {
               type: 'add_table_reference',
               tableId: 'orders',
-              viewId: 'sales',
+              viewId: '__tables__',
               placement: { x: 0, y: 0 },
             },
             { type: 'add_table', value: table('users') },
             {
               type: 'add_table_reference',
               tableId: 'users',
-              viewId: 'sales',
+              viewId: '__tables__',
               placement: { x: 300, y: 0 },
             },
             {
@@ -1064,6 +1078,7 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')('MCP PostgreSQL and HTTP integ
         },
       });
       expect(tablesAdded.isError).not.toBe(true);
+      expect(tablesAdded.structuredContent).toMatchObject({ status: 'accepted', sequence: 2 });
       const renamedTable = await a.instance.callTool({
         name: 'apply_native_project_changes',
         arguments: {
@@ -1080,6 +1095,7 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')('MCP PostgreSQL and HTTP integ
         },
       });
       expect(renamedTable.isError).not.toBe(true);
+      expect(renamedTable.structuredContent).toMatchObject({ status: 'accepted', sequence: 3 });
       const details = await a.instance.callTool({
         name: 'get_table_details',
         arguments: { projectId, tableId: 'orders' },
@@ -1150,6 +1166,15 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')('MCP PostgreSQL and HTTP integ
         arguments: { projectId, viewId: 'sales' },
       });
       expect(otherView.isError).not.toBe(true);
+      expect(otherView.structuredContent).toMatchObject({
+        view: { id: 'sales', kind: 'domain', domainIds: ['sales'] },
+        totalNodes: 2,
+        nodes: expect.arrayContaining([
+          expect.objectContaining({ objectId: 'orders', viewId: '__tables__', x: 0, y: 0 }),
+          expect.objectContaining({ objectId: 'users', viewId: '__tables__', x: 300, y: 0 }),
+        ]),
+        tableRelations: [{ id: 'orders-users', sourceTableId: 'orders', targetTableId: 'users' }],
+      });
       const transfer = await a.instance.callTool({
         name: 'export_project',
         arguments: { projectId },

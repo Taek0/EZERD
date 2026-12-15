@@ -418,9 +418,9 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
         expect(result.isError).not.toBe(true);
         expect(result.structuredContent).toEqual(expected);
         expect(projectDocumentStateSchema.safeParse(result.structuredContent).success).toBe(true);
-        expect(
-          (await client.callTool({ name: 'get_project', arguments: { projectId: id } })).isError,
-        ).toBe(true);
+        const alias = await client.callTool({ name: 'get_project', arguments: { projectId: id } });
+        expect(alias.isError).not.toBe(true);
+        expect(alias.structuredContent).toEqual(expected);
         expect(await stored(id)).toEqual(before);
         expect(
           (await pool.query('SELECT COUNT(*) FROM sync_client_baselines WHERE project_id=$1', [id]))
@@ -447,12 +447,11 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
             requestInit: { headers: { Authorization: `Bearer ${otherToken.data.token}` } },
           }),
         );
-        const result = await other.callTool({
-          name: 'get_project_document_state',
-          arguments: { projectId: id },
-        });
-        expect(result.isError).toBe(true);
-        expect(result.structuredContent).toBeUndefined();
+        for (const name of ['get_project_document_state', 'get_project']) {
+          const result = await other.callTool({ name, arguments: { projectId: id } });
+          expect(result.isError, name).toBe(true);
+          expect(result.structuredContent, name).toBeUndefined();
+        }
         expect(await stored(id)).toEqual(before);
       } finally {
         await other.close();
