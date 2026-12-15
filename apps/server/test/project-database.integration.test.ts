@@ -7,6 +7,7 @@ import {
   createEmptyDocument,
   createEmptyNativeDocument,
   createNativeColumn,
+  compactNativeDocumentForStorage,
   createNativeTable,
   defaultDatabaseContext,
   planNativeDatabaseConversion,
@@ -540,7 +541,7 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
           database: { ...target, revision: 4 },
         });
         expect(await row(id)).toMatchObject({
-          document: plan.document,
+          document: compactNativeDocumentForStorage(plan.document!),
           database_kind: targetKind,
           database_profile_id: target.profileId,
           version: 8,

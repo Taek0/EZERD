@@ -7,7 +7,11 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { nativeSyncOperationResultSchema, type NativeEditorCommand } from '@ezerd/contracts';
-import type { NativeDesignDocument } from '@ezerd/model';
+import {
+  compactNativeDocumentForStorage,
+  restoreNativeDocumentFromStorage,
+  type NativeDesignDocument,
+} from '@ezerd/model';
 import { deferrableFixture } from './native-deferrable-fixture.js';
 
 describe.runIf(process.env.EZERD_DB_TEST === '1')(
@@ -149,7 +153,9 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
         expect(beforeClear.document.tableRelations[0].deferrable).toEqual(
           source.tableRelations![0]!.deferrable,
         );
-        expect(beforeClear.document.columns).toEqual(source.columns);
+        expect(beforeClear.document.columns).toEqual(
+          compactNativeDocumentForStorage(source).columns,
+        );
         const request = input(8, 12, [
           { type: 'patch_key', id: 'key/a~b', patch: { deferrable: null } },
           { type: 'patch_foreign_key', id: 'fk/a~b', patch: { deferrable: null } },
@@ -168,7 +174,7 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
           database_revision: 0,
           document: expected,
         });
-        expect(ack.document).toEqual(expected);
+        expect(ack.document).toEqual(restoreNativeDocumentFromStorage(expected));
         expect(ack.changedPaths).toEqual([
           '/keys/key~1a~0b/deferrable',
           '/tableRelations/fk~1a~0b/deferrable',

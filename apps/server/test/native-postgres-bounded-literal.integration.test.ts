@@ -9,6 +9,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  restoreNativeDocumentFromStorage,
   createNativeColumn,
   createNativeTable,
   defaultDatabaseContext,
@@ -224,7 +225,12 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
         });
         expect(read.isError).not.toBe(true);
         expect(read.structuredContent).toEqual(state);
-        expect(state.sourceDocument).toEqual(afterGood.document);
+        expect(afterGood.document.tables[0]).not.toHaveProperty('customProperties');
+        expect(afterGood.document.columns[0]).not.toHaveProperty('customProperties');
+        expect(state.sourceDocument.tables![0]!.customProperties).toEqual(table.customProperties);
+        expect(state.sourceDocument.columns![0]!.customProperties).toEqual(column.customProperties);
+        expect(state.sourceDocument).toEqual(restoreNativeDocumentFromStorage(afterGood.document));
+        expect(state.sourceDocument).toEqual(mcpAck.document);
         const bad = input(2, 2, [
           {
             type: 'patch_column',

@@ -12,6 +12,8 @@ import {
   addDomain,
   createEmptyDocument,
   defaultDatabaseContext,
+  compactNativeDocumentForStorage,
+  restoreNativeDocumentFromStorage,
   deriveOperationChanges,
   migrateDesignDocumentV1,
   createNativeTable,
@@ -517,7 +519,8 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
             legacy,
             defaultDatabaseContext(kind as 'postgresql' | 'mysql' | 'sqlite'),
           ).document;
-          expect(after.document).toEqual(converted);
+          expect(after.document).toEqual(compactNativeDocumentForStorage(converted));
+          expect(upgraded.document).toEqual(converted);
           expect(after.document.columns[0].physical.type.kind).toBe(
             kind === 'postgresql' ? 'builtin' : 'legacy',
           );
@@ -734,7 +737,9 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
         const path = `/projects/${id}/native-sync/commands`,
           saved = await request(path, 'POST', input);
         expect(saved.data.status, JSON.stringify(saved.data)).toBe('accepted');
-        expect((await stored(id)).document.columns).toEqual(source.columns);
+        expect((await stored(id)).document.columns).toEqual(
+          compactNativeDocumentForStorage(source).columns,
+        );
         expect((await stored(id)).document.layout.nodes).toContainEqual(
           expect.objectContaining({ id: 'native-node', objectId: 't', x: 30, y: 40 }),
         );
@@ -761,7 +766,9 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
         });
         expect(deleted.data.status, JSON.stringify(deleted.data)).toBe('accepted');
         expect((await stored(id)).document.notes).toEqual([]);
-        expect((await stored(id)).document.columns).toEqual(source.columns);
+        expect((await stored(id)).document.columns).toEqual(
+          compactNativeDocumentForStorage(source).columns,
+        );
       },
     );
     it.each(['postgresql', 'mysql', 'sqlite'])(
@@ -796,9 +803,10 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
         expect(saved.status, JSON.stringify(saved.data)).toBe(201);
         expect(saved.data.status).toBe('accepted');
         const current = (await stored(id)).document;
-        expect(current.tables).toContainEqual(table);
-        expect(current.columns).toContainEqual(column);
-        expect(current.columns[0]).toEqual(source.columns![0]);
+        const restored = restoreNativeDocumentFromStorage(current);
+        expect(restored.tables).toContainEqual(table);
+        expect(restored.columns).toContainEqual(column);
+        expect(restored.columns[0]).toEqual(source.columns![0]);
         const reused = await request(path, 'POST', {
           ...input,
           operationId: randomUUID(),
@@ -820,7 +828,7 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
           commands: [{ type: 'delete_objects', targets: [{ collection: 'tables', id: table.id }] }],
         });
         expect(removed.data.status, JSON.stringify(removed.data)).toBe('accepted');
-        expect((await stored(id)).document).toEqual(source);
+        expect((await stored(id)).document).toEqual(compactNativeDocumentForStorage(source));
       },
     );
     it.each(['postgresql', 'mysql', 'sqlite'])(
@@ -870,7 +878,7 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
         const expected = structuredClone(source);
         expected.columns[0].physical.comment = 'Web draft saved';
         expected.columns[0].logical.definition = 'Reviewed definition';
-        expect((await stored(id)).document).toEqual(expected);
+        expect((await stored(id)).document).toEqual(compactNativeDocumentForStorage(expected));
         expect((await request(path, 'POST', input)).data).toEqual(saved.data);
         expect(
           (await request(`/projects/${id}/native-sync/operations/${input.operationId}`)).data,
@@ -887,7 +895,7 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
             })
           ).status,
         ).toBe(409);
-        expect((await stored(id)).document).toEqual(expected);
+        expect((await stored(id)).document).toEqual(compactNativeDocumentForStorage(expected));
       },
     );
     it.each(['postgresql', 'mysql', 'sqlite'])(
@@ -1583,7 +1591,9 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
           { type: 'move_table_domain', tableId: 't', targetDomainId: 'a' },
         ]);
         expect(moved.data.status, JSON.stringify(moved.data)).toBe('accepted');
-        expect((await stored(id)).document.columns).toEqual(native.columns);
+        expect((await stored(id)).document.columns).toEqual(
+          compactNativeDocumentForStorage(native).columns,
+        );
         expect((await stored(id)).document.tables[0].physical).toEqual(native.tables![0]!.physical);
         const before = await stored(id);
         expect(
@@ -1598,7 +1608,7 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
         const saved = await stored(id);
         expect(saved.document.domains.map((domain: { id: string }) => domain.id)).toEqual(['b']);
         expect(saved.document.tables[0].domainId).toBe('b');
-        expect(saved.document.columns).toEqual(native.columns);
+        expect(saved.document.columns).toEqual(compactNativeDocumentForStorage(native).columns);
         expect(saved.document.tables[0].physical).toEqual(native.tables![0]!.physical);
       },
     );

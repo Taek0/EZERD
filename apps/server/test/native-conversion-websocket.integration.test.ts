@@ -9,6 +9,8 @@ import { WebSocket } from 'ws';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   createNativeColumn,
+  compactNativeDocumentForStorage,
+  restoreNativeDocumentFromStorage,
   createNativeTable,
   defaultDatabaseContext,
   deriveOperationChanges,
@@ -365,10 +367,16 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
           JSON.stringify(prepared.data),
         ).toBe('accepted');
         const before = await state(owner, id),
+          storedSource = (await stored(id)).document,
           source = before.sourceDocument as NativeDesignDocument,
           target = defaultDatabaseContext(targetKind),
           plan = planNativeDatabaseConversion(source, source.database, target);
         expect(plan.canApply, JSON.stringify(plan.issues)).toBe(true);
+        expect(storedSource).toEqual(compactNativeDocumentForStorage(source));
+        if (mode === 'signed')
+          expect(storedSource.tables[0].customProperties.common).toEqual({
+            raw: ' SMALLINT INTEGER BIGINT ',
+          });
         const expected = plan.document!;
         const pair = [new Peer(base, owner), new Peer(base, editor)];
         peers.push(...pair);
@@ -445,7 +453,7 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
             expect(snapshot.native.status).toBe('available');
           }
           expect(await stored(id)).toMatchObject({
-            document: expected,
+            document: compactNativeDocumentForStorage(expected),
             version: result.version,
             sync_sequence: result.sequence,
             database_revision: result.database.revision,
@@ -488,12 +496,12 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
             (event) => event.action === 'project.database_changed',
           );
           expect(conversionAudits).toHaveLength(1);
+          expect(conversionAudits[0].details.sourceDocument).toEqual(storedSource);
           expect(conversionAudits[0].details).toMatchObject({
             projectId: id,
             operationId: input.operationId,
             from: { ...source.database, revision: before.project.databaseRevision },
             to: result.database,
-            sourceDocument: source,
             sourceVersion: before.project.version,
             sourceSequence: before.sequence,
             changedPaths: plan.changedPaths,
@@ -546,7 +554,7 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
             pair,
           ))
             expect(event).toMatchObject({ ...rejectedAck, changes: [] });
-          expect((await stored(id)).document).toEqual(expected);
+          expect((await stored(id)).document).toEqual(compactNativeDocumentForStorage(expected));
           expect((await stored(id)).version).toBe(result.version);
           const acceptedRequests: {
             actor: Actor;
@@ -558,7 +566,7 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
             expect(fresh.value).toMatchObject({
               database: target,
               databaseRevision: result.database.revision,
-              document: (await stored(id)).document,
+              document: restoreNativeDocumentFromStorage((await stored(id)).document),
               projectVersion: (await stored(id)).version,
               sequence: (await stored(id)).sync_sequence,
             });
@@ -577,7 +585,7 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
             for (const event of await receiveOperations(id, write.operationId, from, pair))
               expect(event).toEqual({ ...ack, changes: write.changes });
             expect(await stored(id)).toMatchObject({
-              document: write.document,
+              document: compactNativeDocumentForStorage(write.document),
               version: fresh.value.projectVersion + 1,
               sync_sequence: ack.sequence,
               database_revision: result.database.revision,
@@ -615,7 +623,7 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
           for (const snapshot of finalSnapshots)
             expect(snapshot).toMatchObject({
               sequence: current.project.sync_sequence,
-              sourceDocument: current.project.document,
+              sourceDocument: restoreNativeDocumentFromStorage(current.project.document),
               project: {
                 version: current.project.version,
                 databaseRevision: result.database.revision,

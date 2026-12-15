@@ -7,6 +7,8 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
+  compactNativeDocumentForStorage,
+  restoreNativeDocumentFromStorage,
   createEmptyDocument,
   createNativeColumn,
   defaultDatabaseContext,
@@ -307,7 +309,7 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
         expect(saved.document.database.kind).toBe(kind);
         const state = await request(`/projects/${result.data.id}/document-state`);
         expect(state.status).toBe(200);
-        expect(state.data.sourceDocument).toEqual(saved.document);
+        expect(state.data.sourceDocument).toEqual(restoreNativeDocumentFromStorage(saved.document));
         const evidence = (
           await pool.query(
             "SELECT details FROM workspace_audit_events WHERE workspace_id=$1 AND details->>'projectId'=$2",
@@ -348,7 +350,8 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
         expect(firstAudit.authority).toBe('server-v1-migration');
         expect(firstAudit.sourceDocument).toEqual(source.original);
         expect(secondAudit.authority).toBe('validated-v1-legacy-mask');
-        expect(secondAudit.sourceDocument).toEqual(first.document);
+        expect(file.sourceDocument).toEqual(restoreNativeDocumentFromStorage(first.document));
+        expect(secondAudit.sourceDocument).toEqual(file.sourceDocument);
         expect(firstAudit.sourceDocumentSha256).toBe(importJsonSha256(firstAudit.sourceDocument));
         expect(secondAudit.sourceDocumentSha256).toBe(importJsonSha256(secondAudit.sourceDocument));
         expect(secondAudit.transferSha256).toBe(importJsonSha256(file));
@@ -497,14 +500,18 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
         const saved = await row(result.data.project.id),
           provenance = await audit(saved.id);
         expect(saved.id).not.toBe(source.id);
-        expect(saved.document).toEqual(doc);
+        expect(saved.document).toEqual(compactNativeDocumentForStorage(doc));
         expect(saved).toMatchObject({
           version: 0,
           sync_sequence: 0,
           database_revision: 0,
           status: 'active',
         });
-        expect(saved.document.columns.find((item: any) => item.id === column.id)).toEqual(column);
+        expect(
+          restoreNativeDocumentFromStorage(saved.document).columns.find(
+            (item: any) => item.id === column.id,
+          ),
+        ).toEqual(column);
         expect(provenance.sourceDocument).toEqual(doc);
         expect(provenance.sourceDocumentSha256).toBe(importJsonSha256(doc));
         expect(provenance.transferSha256).toBe(importJsonSha256(input));
@@ -550,7 +557,7 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
         expect(accepted.status, JSON.stringify(accepted.data)).toBe(201);
         const saved = await row(accepted.data.project.id),
           provenance = await audit(saved.id);
-        expect(saved.document).toEqual(doc);
+        expect(saved.document).toEqual(compactNativeDocumentForStorage(doc));
         expect(provenance.sourceDocument).toEqual(doc);
         expect(provenance.sourceDocumentSha256).toBe(importJsonSha256(doc));
         expect(provenance.transferSha256).toBe(importJsonSha256(input));
@@ -639,7 +646,7 @@ describe.runIf(process.env.EZERD_DB_TEST === '1')(
           expect(accepted.status, JSON.stringify(accepted.data)).toBe(201);
           const saved = await row(accepted.data.project.id),
             provenance = await audit(saved.id);
-          expect(saved.document).toEqual(doc);
+          expect(saved.document).toEqual(compactNativeDocumentForStorage(doc));
           expect(provenance.sourceDocument).toEqual(doc);
           expect(provenance.trustedLegacyPaths).not.toContain('/checks/check');
           doc.checks[0].expression = { kind: 'literal', literalType: 'number', value: '1' };
